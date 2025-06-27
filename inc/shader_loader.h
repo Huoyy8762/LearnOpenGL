@@ -45,6 +45,7 @@ class ShaderProgramHolder {
     void SetUniform(const std::string& uniform_name, int32_t x) const;
     void SetUniform(const std::string& uniform_name, float x) const;
     void SetUniform(const std::string& uniform_name, float x, float y, float z) const;
+    int32_t GetUniform(const std::string& uniform_name) const;
 
    private:
     UniformControl(uint32_t id) : program_id_(id) {}

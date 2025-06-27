@@ -32,8 +32,7 @@ uint32_t ShaderLoaderBase::GetShaderId() const { return shader_id_; }
 
 bool ShaderLoaderBase::IsCompiled() const { return compile_state_; }
 
-ShaderProgramHolder::ShaderProgramHolder()
-    : program_id_(0U), link_state_(false), attached_shader_() {
+ShaderProgramHolder::ShaderProgramHolder() : program_id_(0U), link_state_(false), attached_shader_() {
   program_id_ = glCreateProgram();
   if (0U == program_id_) {
     std::cout << "Create shader program failed." << std::endl;
@@ -65,8 +64,8 @@ ShaderProgramHolder& ShaderProgramHolder::AddShader(const ShaderLoaderBase& shad
       }
     } else {
       ClearGlErrorFlag();
-      std::cout << "Attach shader[" << shader_id << "] to program[" << program_id_ << "] failed["
-                << error << "]." << std::endl;
+      std::cout << "Attach shader[" << shader_id << "] to program[" << program_id_ << "] failed[" << error << "]."
+                << std::endl;
     }
   } else {
     std::cout << "Shader[" << shader_id << "] not compile." << std::endl;
@@ -91,8 +90,8 @@ ShaderProgramHolder& ShaderProgramHolder::DeleteShader(const ShaderLoaderBase& s
     }
   } else {
     ClearGlErrorFlag();
-    std::cout << "Detach shader[" << shader_id << "] of program[" << program_id_ << "] failed["
-              << error << "]." << std::endl;
+    std::cout << "Detach shader[" << shader_id << "] of program[" << program_id_ << "] failed[" << error << "]."
+              << std::endl;
   }
   return *this;
 }
@@ -110,8 +109,7 @@ ShaderProgramHolder::UniformControl ShaderProgramHolder::Active() {
   return ret;
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name,
-                                                     int32_t x) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, int32_t x) const {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
@@ -124,8 +122,7 @@ void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_
   }
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name,
-                                                     float x) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x) const {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
@@ -138,8 +135,7 @@ void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_
   }
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x,
-                                                     float y, float z) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x, float y, float z) const {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
@@ -150,4 +146,14 @@ void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_
   } else {
     std::cout << "Invalid shader program." << std::endl;
   }
+}
+
+int32_t ShaderProgramHolder::UniformControl::GetUniform(const std::string& uniform_name) const {
+  int32_t uniform_location{-1};
+  if (0 != program_id_) {
+    uniform_location = glGetUniformLocation(program_id_, uniform_name.c_str());
+  } else {
+    std::cout << "Invalid shader program." << std::endl;
+  }
+  return uniform_location;
 }

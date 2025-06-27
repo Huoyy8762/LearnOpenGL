@@ -1,12 +1,12 @@
 #include "window.h"
 
-#include <cmath>
 #include <cstdint>
-#include <fstream>
 #include <iostream>
-#include <sstream>
 #include <string>
 
+#include "glm/glm.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+#include "glm/gtc/type_ptr.hpp"
 #include "shader_loader.h"
 #include "texture_loader.h"
 
@@ -127,11 +127,29 @@ void OpenGlWindow::Run() {
 
       glBindVertexArray(VAO1);  // seeing as we only have a single VAO there's no need to bind it
                                 // every time, but we'll do so to keep things a bit more organized
-
+      glm::mat4 trans{1.0f};
+      trans = glm::translate(trans, glm::vec3{0.5f, -0.5f, 0.0f});
+      trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3{0.0f, 0.0f, 1.0f});
       const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
       uniform_ctrl.SetUniform("texture1", 0);
       uniform_ctrl.SetUniform("texture2", 1);
+      const int32_t uniform_transform_location{uniform_ctrl.GetUniform("transform")};
+      if (-1 == uniform_transform_location) {
+        std::cout << "No such uniform[transform]." << std::endl;
+      } else {
+        glUniformMatrix4fv(uniform_transform_location, 1, GL_FALSE, glm::value_ptr(trans));
+      }
       uniform_ctrl.SetUniform("rate", rate);
+      glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+      
+      trans = glm::mat4{1.0f};
+      trans = glm::translate(trans, glm::vec3{-0.5f, 0.5f, 0.0f});
+      trans = glm::scale(trans,glm::vec3{glm::abs<float>(glm::sin(glfwGetTime()))});
+      if (-1 == uniform_transform_location) {
+        std::cout << "No such uniform[transform]." << std::endl;
+      } else {
+        glUniformMatrix4fv(uniform_transform_location, 1, GL_FALSE, glm::value_ptr(trans));
+      }
       glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
 
