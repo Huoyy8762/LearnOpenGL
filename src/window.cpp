@@ -14,17 +14,39 @@ namespace {
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) { glViewport(0, 0, width, height); }
 
-void processInput(GLFWwindow* window, float& rate) {
+void processInput(GLFWwindow* window, float& rotate_rate, float& fov_rate, float& x, float& y) {
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
   if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) {
-    if (rate < 1.0) {
-      rate += 0.001;
+    if (rotate_rate < 360.0f) {
+      rotate_rate += 0.05f;
     }
   }
   if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) {
-    if (0.0 < rate) {
-      rate -= 0.001;
+    if (0.0f < rotate_rate) {
+      rotate_rate -= 0.05f;
     }
+  }
+  if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {
+    if (fov_rate < 90.0f) {
+      fov_rate += 0.05f;
+    }
+  }
+  if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {
+    if (0.0f < fov_rate) {
+      fov_rate -= 0.05f;
+    }
+  }
+  if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
+    y += 0.005f;
+  }
+  if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+    y -= 0.005f;
+  }
+  if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
+    x += 0.005f;
+  }
+  if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
+    x -= 0.005f;
   }
 }
 
@@ -69,16 +91,67 @@ void OpenGlWindow::Run() {
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
     // clang-format off
-    float vertices[] = {
-    //---- 位置 ----       ---- 颜色 ----     - 纹理坐标 -
-     0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // 右上
-     0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // 右下
-    -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // 左下
-    -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // 左上      
+    // float vertices[] = {
+    // //---- 位置 ----       ---- 颜色 ----     - 纹理坐标 -
+    //  0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // 右上
+    //  0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // 右下
+    // -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // 左下
+    // -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // 左上      
+    // };
+    float vertices[]{
+    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+
+     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+
+    -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+    };
+
+    uint32_t indices[]{
+      0, 1, 2, 2, 3, 0,       // back
+      4, 5, 6, 6, 7, 4,       // front
+      8, 9, 10, 10, 11, 8,    // left
+      12, 13, 14, 14, 15, 12, // right
+      16, 17, 18, 18, 19, 16, // bottom
+      20, 21, 22, 22, 23, 20, // top
+    };
+    
+    glm::vec3 cube_positions[]{
+      glm::vec3( 0.0f,  0.0f,  0.0f), 
+      glm::vec3( 2.0f,  5.0f, -15.0f), 
+      glm::vec3(-1.5f, -2.2f, -2.5f),  
+      glm::vec3(-3.8f, -2.0f, -12.3f),  
+      glm::vec3( 2.4f, -0.4f, -3.5f),  
+      glm::vec3(-1.7f,  3.0f, -7.5f),  
+      glm::vec3( 1.3f, -2.0f, -2.5f),  
+      glm::vec3( 1.5f,  2.0f, -2.5f), 
+      glm::vec3( 1.5f,  0.2f, -1.5f), 
+      glm::vec3(-1.3f,  1.0f, -1.5f)  
     };
     // clang-format on
-
-    uint32_t indices[] = {0, 1, 3, 3, 1, 2};
 
     uint32_t VBO, EBO1, VAO1;
     glGenBuffers(1, &VBO);
@@ -93,12 +166,10 @@ void OpenGlWindow::Run() {
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO1);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
 
     // note that this is allowed, the call to glVertexAttribPointer registered VBO as the vertex
     // attribute's bound vertex buffer object so afterwards we can safely unbind
@@ -117,40 +188,42 @@ void OpenGlWindow::Run() {
     glBindVertexArray(0);
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    glEnable(GL_DEPTH_TEST);
 
     while (!glfwWindowShouldClose(window_)) {
       glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT);
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
       // keyboard input
-      static float rate{0.5f};
-      processInput(window_, rate);
+      static float rotate_rate{20.0f};
+      static float fov_rate{45.0f};
+      static float x{0.0f};
+      static float y{0.0f};
+      processInput(window_, rotate_rate, fov_rate, x, y);
 
       glBindVertexArray(VAO1);  // seeing as we only have a single VAO there's no need to bind it
                                 // every time, but we'll do so to keep things a bit more organized
-      glm::mat4 trans{1.0f};
-      trans = glm::translate(trans, glm::vec3{0.5f, -0.5f, 0.0f});
-      trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3{0.0f, 0.0f, 1.0f});
+
+      //----------Transform-------------------
+      glm::mat4 view{1.0f};        // 观察矩阵
+      glm::mat4 projection{1.0f};  // 投影矩阵
+
+      view = glm::translate(view, glm::vec3{x, y, -3.0f});
+      projection = glm::perspective(glm::radians(fov_rate), (float)800 / 600, 0.1f, 100.0f);
+
       const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
       uniform_ctrl.SetUniform("texture1", 0);
       uniform_ctrl.SetUniform("texture2", 1);
-      const int32_t uniform_transform_location{uniform_ctrl.GetUniform("transform")};
-      if (-1 == uniform_transform_location) {
-        std::cout << "No such uniform[transform]." << std::endl;
-      } else {
-        glUniformMatrix4fv(uniform_transform_location, 1, GL_FALSE, glm::value_ptr(trans));
+
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(view));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+
+      for (uint32_t index{0U}; index < 10; ++index) {
+        glm::mat4 model{1.0f};  // 模型矩阵
+        model = glm::translate(model, cube_positions[index]);
+        model = glm::rotate(model, glm::radians(rotate_rate), glm::vec3(1.0f, 1.0f, 1.0f));
+        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+        glDrawElements(GL_TRIANGLES, 48, GL_UNSIGNED_INT, 0);
       }
-      uniform_ctrl.SetUniform("rate", rate);
-      glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-      
-      trans = glm::mat4{1.0f};
-      trans = glm::translate(trans, glm::vec3{-0.5f, 0.5f, 0.0f});
-      trans = glm::scale(trans,glm::vec3{glm::abs<float>(glm::sin(glfwGetTime()))});
-      if (-1 == uniform_transform_location) {
-        std::cout << "No such uniform[transform]." << std::endl;
-      } else {
-        glUniformMatrix4fv(uniform_transform_location, 1, GL_FALSE, glm::value_ptr(trans));
-      }
-      glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
 
       glfwPollEvents();
