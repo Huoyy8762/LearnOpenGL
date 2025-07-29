@@ -98,154 +98,167 @@ OpenGlWindow::~OpenGlWindow() {
 }
 
 void OpenGlWindow::Run() {
-  if (init_state_) {
-    ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
-    ShaderLoader<ShaderType::Fragment> fshader{"../shader/fragment.glsl"};
+  if (!init_state_) {
+    std::cout << "Window init failed." << std::endl;
+    return;
+  }
+  ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
+  ShaderLoader<ShaderType::Fragment> mfshader{"../shader/model_fragment.glsl"};
+  ShaderLoader<ShaderType::Fragment> lfshader{"../shader/light_fragment.glsl"};
 
-    ShaderProgramHolder program{};
-    program.AddShader(vshader).AddShader(fshader);
+  ShaderProgramHolder model_program{};
+  model_program.AddShader(vshader).AddShader(mfshader);
+  ShaderProgramHolder light_program{};
+  light_program.AddShader(vshader).AddShader(lfshader);
 
-    // set up vertex data (and buffer(s)) and configure vertex attributes
-    // ------------------------------------------------------------------
-    // clang-format off
-    // float vertices[] = {
-    // //---- 位置 ----       ---- 颜色 ----     - 纹理坐标 -
-    //  0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // 右上
-    //  0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // 右下
-    // -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // 左下
-    // -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // 左上      
-    // };
-    float vertices[]{
-    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+  // set up vertex data (and buffer(s)) and configure vertex attributes
+  // ------------------------------------------------------------------
+  // clang-format off
+  // float vertices[] = {
+  // //---- 位置 ----       ---- 颜色 ----     - 纹理坐标 -
+  //  0.5f,  0.5f, 0.0f,   1.0f, 0.0f, 0.0f,   1.0f, 1.0f,   // 右上
+  //  0.5f, -0.5f, 0.0f,   0.0f, 1.0f, 0.0f,   1.0f, 0.0f,   // 右下
+  // -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,   0.0f, 0.0f,   // 左下
+  // -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // 左上      
+  // };
+  float vertices[]{
+  -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
+   0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+   0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+  -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
 
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
-    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+  -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+   0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+   0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+  -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
 
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+  -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+  -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+  -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+  -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
 
-     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+   0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+   0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+   0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+   0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
 
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+  -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+   0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+   0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+  -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
 
-    -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
-    };
+  -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
+   0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
+   0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+  -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+  };
 
-    uint32_t indices[]{
-      0, 1, 2, 2, 3, 0,       // back
-      4, 5, 6, 6, 7, 4,       // front
-      8, 9, 10, 10, 11, 8,    // left
-      12, 13, 14, 14, 15, 12, // right
-      16, 17, 18, 18, 19, 16, // bottom
-      20, 21, 22, 22, 23, 20, // top
-    };
-    
-    glm::vec3 cube_positions[]{
-      glm::vec3( 0.0f,  0.0f,  0.0f), 
-      glm::vec3( 2.0f,  5.0f, -15.0f), 
-      glm::vec3(-1.5f, -2.2f, -2.5f),  
-      glm::vec3(-3.8f, -2.0f, -12.3f),  
-      glm::vec3( 2.4f, -0.4f, -3.5f),  
-      glm::vec3(-1.7f,  3.0f, -7.5f),  
-      glm::vec3( 1.3f, -2.0f, -2.5f),  
-      glm::vec3( 1.5f,  2.0f, -2.5f), 
-      glm::vec3( 1.5f,  0.2f, -1.5f), 
-      glm::vec3(-1.3f,  1.0f, -1.5f)  
-    };
-    // clang-format on
+  uint32_t indices[]{
+    0, 1, 2, 2, 3, 0,       // back
+    4, 5, 6, 6, 7, 4,       // front
+    8, 9, 10, 10, 11, 8,    // left
+    12, 13, 14, 14, 15, 12, // right
+    16, 17, 18, 18, 19, 16, // bottom
+    20, 21, 22, 22, 23, 20, // top
+  };
+  // clang-format on
 
-    uint32_t VBO, EBO1, VAO1;
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO1);
-    glGenVertexArrays(1, &VAO1);
-    // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure
-    // vertex attributes(s).
-    glBindVertexArray(VAO1);
+  uint32_t model_vbo, model_ebo, model_vao;
+  glGenBuffers(1, &model_vbo);
+  glGenBuffers(1, &model_ebo);
+  glGenVertexArrays(1, &model_vao);
+  // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure
+  // vertex attributes(s).
+  glBindVertexArray(model_vao);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO1);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+  glBindBuffer(GL_ARRAY_BUFFER, model_vbo);
+  glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, model_ebo);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+  glEnableVertexAttribArray(1);
 
-    // note that this is allowed, the call to glVertexAttribPointer registered VBO as the vertex
-    // attribute's bound vertex buffer object so afterwards we can safely unbind
-    glBindBuffer(GL_ARRAY_BUFFER, 0);
+  // note that this is allowed, the call to glVertexAttribPointer registered model_vbo as the vertex
+  // attribute's bound vertex buffer object so afterwards we can safely unbind
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
 
-    TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
-    TextureControler ctrl_container{tex_loader.Create2DTexture("container", "../texture/container.jpg")};
-    // ctrl_container.SetWrapSolution(GL_CLAMP_TO_EDGE,GL_CLAMP_TO_EDGE);
-    // ctrl_container.SetFilterSolution(GL_LINEAR,GL_LINEAR);
-    TextureControler ctrl_awesome{tex_loader.Create2DTexture("awesomeface", "../texture/awesomeface.png")};
-    // ctrl_awesome.SetWrapSolution(GL_REPEAT,GL_REPEAT);
+  // You can unbind the VAO afterwards so other VAO calls won't accidentally modify this VAO, but
+  // this rarely happens. Modifying other VAOs requires a call to glBindVertexArray anyways so we
+  // generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
+  glBindVertexArray(0);
 
-    // You can unbind the VAO afterwards so other VAO calls won't accidentally modify this VAO, but
-    // this rarely happens. Modifying other VAOs requires a call to glBindVertexArray anyways so we
-    // generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
-    glBindVertexArray(0);
+  // 光源的VAO
+  uint32_t light_vao;
+  glGenVertexArrays(1, &light_vao);
+  glBindVertexArray(light_vao);
 
-    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    glEnable(GL_DEPTH_TEST);
-    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  // 只需要绑定VBO不用再次设置VBO的数据，因为箱子的VBO数据中已经包含了正确的立方体顶点数据
+  glBindBuffer(GL_ARRAY_BUFFER, model_vbo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, model_ebo);
 
-    while (!glfwWindowShouldClose(window_)) {
-      glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-      // keyboard input
-      processInput(window_);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+  glEnableVertexAttribArray(0);
 
-      glBindVertexArray(VAO1);  // seeing as we only have a single VAO there's no need to bind it
-                                // every time, but we'll do so to keep things a bit more organized
+  glBindVertexArray(0);
 
-      //----------Transform-------------------
-      // 投影矩阵
-      glm::mat4 projection{1.0f};
-      projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
-                                    0.1f, 100.0f);
+  // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+  glEnable(GL_DEPTH_TEST);
+  glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-      const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
-      uniform_ctrl.SetUniform("texture1", 0);
-      uniform_ctrl.SetUniform("texture2", 1);
+  while (!glfwWindowShouldClose(window_)) {
+    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    // keyboard input
+    processInput(window_);
+
+    // 投影矩阵
+    glm::mat4 projection{1.0f};
+    projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
+                                  0.1f, 100.0f);
+    {  // 绘制模型
+      glBindVertexArray(model_vao);
+
+      const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
+      uniform_ctrl.SetUniform("model_color", 1.0f, 0.5f, 0.31f);
+      uniform_ctrl.SetUniform("light_color", 1.0f, 1.0f, 1.0f);
 
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-      for (uint32_t index{0U}; index < 10; ++index) {
-        glm::mat4 model{1.0f};  // 模型矩阵
-        model = glm::translate(model, cube_positions[index]);
-        model = glm::rotate(model, glm::radians(rotate_rate), glm::vec3(1.0f, 1.0f, 1.0f));
-        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-        glDrawElements(GL_TRIANGLES, 48, GL_UNSIGNED_INT, 0);
-      }
-      glBindVertexArray(0);
+      glm::mat4 model{1.0f};  // 模型矩阵
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
 
-      glfwPollEvents();
-      glfwSwapBuffers(window_);
+      glBindVertexArray(0);
     }
-    // optional: de-allocate all resources once they've outlived their purpose:
-    // ------------------------------------------------------------------------
-    glDeleteVertexArrays(1, &VAO1);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO1);
+
+    {  // 绘制光源
+      glBindVertexArray(light_vao);
+
+      const ShaderProgramHolder::UniformControl& uniform_ctrl{light_program.Active()};
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+
+      glm::mat4 model{1.0f};  // 模型矩阵
+      glm::vec3 light_position{1.2f, 1.0f, 2.0f};
+      model = glm::translate(model, light_position);
+      model = glm::scale(model, glm::vec3(0.2f));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+
+      glBindVertexArray(0);
+    }
+
+    glfwPollEvents();
+    glfwSwapBuffers(window_);
   }
+  // optional: de-allocate all resources once they've outlived their purpose:
+  // ------------------------------------------------------------------------
+  glDeleteVertexArrays(1, &model_vao);
+  glDeleteVertexArrays(1, &light_vao);
+  glDeleteBuffers(1, &model_vbo);
+  glDeleteBuffers(1, &model_ebo);
 }
