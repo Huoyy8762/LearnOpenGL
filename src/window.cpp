@@ -4,17 +4,25 @@
 #include <iostream>
 #include <string>
 
+#include "camera.h"
 #include "glm/glm.hpp"
-#include "glm/gtc/matrix_transform.hpp"
 #include "glm/gtc/type_ptr.hpp"
 #include "shader_loader.h"
 #include "texture_loader.h"
 
 namespace {
 
+float rotate_rate{0.0f};  // 模型转动角度
+
+Camera camera{};
+
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) { glViewport(0, 0, width, height); }
 
-void processInput(GLFWwindow* window, float& rotate_rate, float& fov_rate, float& x, float& y) {
+void mouse_callback(GLFWwindow* window, double xpos, double ypos) { camera.ChangeDirection(xpos, ypos); }
+
+void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) { camera.ChangeFov(yoffset); }
+
+void processInput(GLFWwindow* window) {
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
   if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) {
     if (rotate_rate < 360.0f) {
@@ -26,27 +34,34 @@ void processInput(GLFWwindow* window, float& rotate_rate, float& fov_rate, float
       rotate_rate -= 0.05f;
     }
   }
-  if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS) {
-    if (fov_rate < 90.0f) {
-      fov_rate += 0.05f;
-    }
-  }
-  if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) {
-    if (0.0f < fov_rate) {
-      fov_rate -= 0.05f;
-    }
+
+  // Move
+  static float last_frame_time{0.0f};                            // 上一帧生成的时间
+  float current_frame_time{static_cast<float>(glfwGetTime())};   // 当前帧生成的时间
+  const float delta_time{current_frame_time - last_frame_time};  // 当前帧与上一帧的时间差
+  last_frame_time = current_frame_time;
+
+  if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
+    camera.Move(Camera::MoveDirection::Forward, delta_time);
   }
   if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-    y += 0.005f;
-  }
-  if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-    y -= 0.005f;
+    camera.Move(Camera::MoveDirection::Back, delta_time);
   }
   if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-    x += 0.005f;
+    camera.Move(Camera::MoveDirection::Left, delta_time);
   }
   if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-    x -= 0.005f;
+    camera.Move(Camera::MoveDirection::Right, delta_time);
+  }
+  // if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
+  //   camera.Roll(true, delta_time);
+  // }
+  // if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
+  //   camera.Roll(false, delta_time);
+  // }
+  if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+    camera.ResetPosition();
+    glfwSetCursorPos(window, default_mouse_pos_x, default_mouse_pos_y);
   }
 }
 
@@ -72,6 +87,8 @@ OpenGlWindow::OpenGlWindow(int32_t width, int32_t height, const std::string& tit
   }
   glViewport(0, 0, width, height);
   glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback);
+  glfwSetCursorPosCallback(window_, mouse_callback);
+  glfwSetScrollCallback(window_, scroll_callback);
   init_state_ = true;
 }
 
@@ -189,32 +206,28 @@ void OpenGlWindow::Run() {
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     glEnable(GL_DEPTH_TEST);
+    glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     while (!glfwWindowShouldClose(window_)) {
       glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
       // keyboard input
-      static float rotate_rate{20.0f};
-      static float fov_rate{45.0f};
-      static float x{0.0f};
-      static float y{0.0f};
-      processInput(window_, rotate_rate, fov_rate, x, y);
+      processInput(window_);
 
       glBindVertexArray(VAO1);  // seeing as we only have a single VAO there's no need to bind it
                                 // every time, but we'll do so to keep things a bit more organized
 
       //----------Transform-------------------
-      glm::mat4 view{1.0f};        // 观察矩阵
-      glm::mat4 projection{1.0f};  // 投影矩阵
-
-      view = glm::translate(view, glm::vec3{x, y, -3.0f});
-      projection = glm::perspective(glm::radians(fov_rate), (float)800 / 600, 0.1f, 100.0f);
+      // 投影矩阵
+      glm::mat4 projection{1.0f};
+      projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
+                                    0.1f, 100.0f);
 
       const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
       uniform_ctrl.SetUniform("texture1", 0);
       uniform_ctrl.SetUniform("texture2", 1);
 
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(view));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
       for (uint32_t index{0U}; index < 10; ++index) {
