@@ -227,7 +227,7 @@ void OpenGlWindow::Run() {
     // constexpr float radius{1.0f};
     // glm::vec3 light_position{glm::cos(current_time) * radius, 1.0f, glm::sin(current_time) * radius};
     glm::vec3 light_position{0.0f , 1.0f, 0.0f};
-    glm::vec3 camera_position{camera.Position()};
+    // glm::vec3 camera_position{camera.Position()};
     {  // 绘制模型
       glBindVertexArray(model_vao);
 
@@ -235,7 +235,7 @@ void OpenGlWindow::Run() {
       uniform_ctrl.SetUniform("model_color", 1.0f, 0.5f, 0.31f);
       uniform_ctrl.SetUniform("light_color", 1.0f, 1.0f, 1.0f);
       uniform_ctrl.SetUniform("light_coord", light_position.x, light_position.y, light_position.z);
-      uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
+      // uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
 
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
