@@ -37,6 +37,8 @@ class Camera {
 
   float Fov();
 
+  glm::vec3 Position();
+
   glm::mat4 LookAt();
 
  private:

@@ -98,6 +98,8 @@ void Camera::ResetPosition() {
 
 float Camera::Fov() { return fov_; }
 
+glm::vec3 Camera::Position() { return camera_position_; }
+
 glm::mat4 Camera::LookAt() {
   // return glm::lookAt(camera_position_, camera_position_ + camera_front_, camera_up_);
   return CreatelookAt();
