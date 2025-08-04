@@ -2,7 +2,7 @@
 layout (location = 0) in vec3 position; // 当前计算的顶点的局部空间坐标
 layout (location = 2) in vec3 vertex_normal; // 当前计算的顶点的法向量(局部空间)
 
-out vec3 normal; // 世界空间法向量
+out vec3 normal;         // 当前计算的片段的世界空间法向量
 out vec3 fragment_coord; // 当前计算的片段的世界空间坐标
 
 uniform mat4 model;

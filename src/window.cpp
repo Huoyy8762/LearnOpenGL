@@ -224,17 +224,28 @@ void OpenGlWindow::Run() {
     projection =
         glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height), 0.1f, 100.0f);
     const float current_time{static_cast<float>(glfwGetTime())};
-    // constexpr float radius{1.0f};
+    // constexpr float radius{1.5f};
     // glm::vec3 light_position{glm::cos(current_time) * radius, 1.0f, glm::sin(current_time) * radius};
-    glm::vec3 light_position{0.0f , 1.0f, 0.0f};
-    glm::vec3 camera_position{camera.Position()};
+    glm::vec3 light_position{1.2f, 1.0f, 2.0f};
+    const glm::vec3 light_color{glm::abs(glm::sin(current_time * 2.0f)), glm::abs(glm::sin(current_time * 0.7f)),
+                                glm::abs(glm::sin(current_time * 1.3f))};
+    const glm::vec3 ambient_color{light_color * glm::vec3{0.1f}};
+    const glm::vec3 diffuse_color{light_color * glm::vec3{0.5f}};
+    const glm::vec3 camera_position{camera.Position()};
     {  // 绘制模型
       glBindVertexArray(model_vao);
 
       const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
-      uniform_ctrl.SetUniform("model_color", 1.0f, 0.5f, 0.31f);
-      uniform_ctrl.SetUniform("light_color", 1.0f, 1.0f, 1.0f);
-      uniform_ctrl.SetUniform("light_coord", light_position.x, light_position.y, light_position.z);
+      uniform_ctrl.SetUniform("light.ambient", ambient_color.x, ambient_color.y, ambient_color.z);
+      uniform_ctrl.SetUniform("light.diffuse", diffuse_color.x, diffuse_color.y, diffuse_color.z);
+      // uniform_ctrl.SetUniform("light.ambient", 1.0f, 1.0f, 1.0f); // 白色光
+      // uniform_ctrl.SetUniform("light.diffuse", 1.0f, 1.0f, 1.0f); // 白色光
+      uniform_ctrl.SetUniform("light.specular", 1.0f, 1.0f, 1.0f);
+      uniform_ctrl.SetUniform("light.position", light_position.x, light_position.y, light_position.z);
+      uniform_ctrl.SetUniform("material.ambient", 0.0f, 0.1f, 0.06f);
+      uniform_ctrl.SetUniform("material.diffuse", 0.0f, 0.50980392f, 0.50980392f);
+      uniform_ctrl.SetUniform("material.specular", 0.50196078f, 0.50196078f, 0.50196078f);
+      uniform_ctrl.SetUniform("material.shininess", 32.0f);
       uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
 
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
@@ -251,6 +262,8 @@ void OpenGlWindow::Run() {
       glBindVertexArray(light_vao);
 
       const ShaderProgramHolder::UniformControl& uniform_ctrl{light_program.Active()};
+      uniform_ctrl.SetUniform("light_color", light_color.x, light_color.y, light_color.z);
+
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
