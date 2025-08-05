@@ -38,6 +38,10 @@ void TextureControler::SetFilterSolution(uint32_t min, uint32_t mag) {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, mag);
 }
 
+uint32_t TextureControler::Id() { return texture_id_; }
+
+uint32_t TextureControler::Channel() { return belong_channel_; }
+
 TextureLoader::~TextureLoader() {
   for (const auto& item : texture_list_) {
     if (0U != item.id) {

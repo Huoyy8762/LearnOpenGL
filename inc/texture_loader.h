@@ -21,6 +21,8 @@ class TextureControler {
   void Deactive();
   void SetWrapSolution(uint32_t s_shaft, uint32_t t_shaft);
   void SetFilterSolution(uint32_t min, uint32_t mag);
+  uint32_t Id();
+  uint32_t Channel();
 
  private:
   TextureControler(uint32_t id, uint32_t channel);
