@@ -115,6 +115,7 @@ void OpenGlWindow::Run() {
   TextureControler diff_map{tex_loader.Create2DTexture("diffuse_tex_map", "../texture/container2.png")};
   TextureControler spec_map{tex_loader.Create2DTexture("specular_tex_map", "../texture/container2_specular.png")};
   // TextureControler spec_map{tex_loader.Create2DTexture("specular_tex_map", "../texture/lighting_maps_specular_color.png")};
+  TextureControler emis_map{tex_loader.Create2DTexture("emission_tex_map", "../texture/matrix.jpg")};
 
   // set up vertex data (and buffer(s)) and configure vertex attributes
   // ------------------------------------------------------------------
@@ -252,6 +253,7 @@ void OpenGlWindow::Run() {
       // uniform_ctrl.SetUniform("material.specular", 1.0f, 1.0f, 1.0f);
       uniform_ctrl.SetUniform("material.diffuse", static_cast<int32_t>(diff_map.Channel()));
       uniform_ctrl.SetUniform("material.specular", static_cast<int32_t>(spec_map.Channel()));
+      uniform_ctrl.SetUniform("material.emission", static_cast<int32_t>(emis_map.Channel()));
       uniform_ctrl.SetUniform("material.shininess", 32.0f);
       uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
 
@@ -262,11 +264,13 @@ void OpenGlWindow::Run() {
       glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
       diff_map.Active();
       spec_map.Active();
+      emis_map.Active();
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
 
       glBindVertexArray(0);
       diff_map.Deactive();
       spec_map.Deactive();
+      emis_map.Deactive();
     }
 
     {  // 绘制光源
