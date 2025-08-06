@@ -1,7 +1,7 @@
 #version 330 core
 
 struct Light {
-    vec3 position;
+    vec3 direction;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
@@ -28,7 +28,7 @@ void main()
     // 计算环境光分量ambient
     vec3 ambient = light.ambient * vec3(texture(material.diffuse, diffuse_tex_coord));
     // 计算漫反射分量diffuse
-    vec3 light_vec = normalize(light.position - fragment_coord);
+    vec3 light_vec = normalize(-light.direction);
     float diffuse_cos = max(dot(normal_vec, light_vec), 0.0);
     vec3 diffuse = light.diffuse * diffuse_cos *  vec3(texture(material.diffuse, diffuse_tex_coord));
     // 计算镜面反射分量specular
