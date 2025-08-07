@@ -12,7 +12,9 @@
 
 namespace {
 
-float rotate_rate{0.0f};  // 模型转动角度
+float rotate_rate{0.0f};         // 模型转动角度
+bool flash_light_on{false};      // 聚光灯开关
+bool flash_light_is_set{false};  // 防止闪烁
 
 Camera camera{};
 
@@ -62,6 +64,15 @@ void processInput(GLFWwindow* window) {
   if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
     camera.ResetPosition();
     glfwSetCursorPos(window, default_mouse_pos_x, default_mouse_pos_y);
+  }
+  if (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS) {
+    if (!flash_light_is_set) {
+      flash_light_on = !flash_light_on;
+      flash_light_is_set = true;
+    }
+  }
+  if (glfwGetKey(window, GLFW_KEY_F) == GLFW_RELEASE) {
+    flash_light_is_set = false;
   }
 }
 
@@ -114,7 +125,8 @@ void OpenGlWindow::Run() {
   TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
   TextureControler diff_map{tex_loader.Create2DTexture("diffuse_tex_map", "../texture/container2.png")};
   TextureControler spec_map{tex_loader.Create2DTexture("specular_tex_map", "../texture/container2_specular.png")};
-  // TextureControler spec_map{tex_loader.Create2DTexture("specular_tex_map", "../texture/lighting_maps_specular_color.png")};
+  // TextureControler spec_map{tex_loader.Create2DTexture("specular_tex_map",
+  // "../texture/lighting_maps_specular_color.png")};
 
   // set up vertex data (and buffer(s)) and configure vertex attributes
   // ------------------------------------------------------------------
@@ -231,6 +243,27 @@ void OpenGlWindow::Run() {
   glEnable(GL_DEPTH_TEST);
   glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
+  {  // 初始化 uniform (常量)
+    const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
+    // 点光源
+    uniform_ctrl.SetUniform("point_light.ambient", 0.2f, 0.2f, 0.2f);   // 环境光
+    uniform_ctrl.SetUniform("point_light.diffuse", 0.5f, 0.5f, 0.5f);   // 漫反射
+    uniform_ctrl.SetUniform("point_light.specular", 1.0f, 1.0f, 1.0f);  // 高光反射
+    uniform_ctrl.SetUniform("point_light.constant", 1.0f);              // 衰减系数1
+    uniform_ctrl.SetUniform("point_light.linear", 0.09f);               // 衰减系数2
+    uniform_ctrl.SetUniform("point_light.quadratic", 0.032f);           // 衰减系数3
+    // 聚光
+    uniform_ctrl.SetUniform("flash_light.cos_inner_cutoff", glm::cos(glm::radians(10.5f)));  // 内切光角余弦值
+    uniform_ctrl.SetUniform("flash_light.cos_outer_cutoff", glm::cos(glm::radians(13.5f)));  // 外切光角余弦值
+    uniform_ctrl.SetUniform("flash_light.constant", 1.0f);                                   // 衰减系数1
+    uniform_ctrl.SetUniform("flash_light.linear", 0.045f);                                   // 衰减系数2
+    uniform_ctrl.SetUniform("flash_light.quadratic", 0.0075f);                               // 衰减系数3
+    // 材质
+    uniform_ctrl.SetUniform("material.diffuse", static_cast<int32_t>(diff_map.Channel()));   // 漫反射贴图
+    uniform_ctrl.SetUniform("material.specular", static_cast<int32_t>(spec_map.Channel()));  // 高光反射贴图
+    uniform_ctrl.SetUniform("material.shininess", 64.0f);                                    // 反光度
+  }
+
   while (!glfwWindowShouldClose(window_)) {
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -250,38 +283,34 @@ void OpenGlWindow::Run() {
     // const glm::vec3 ambient_color{light_color * glm::vec3{0.1f}};
     // const glm::vec3 diffuse_color{light_color * glm::vec3{0.5f}};
     const glm::vec3 camera_position{camera.Position()};
+    const glm::vec3 camera_front{camera.Front()};
     {  // 绘制模型
       glBindVertexArray(model_vao);
 
       const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
-      // uniform_ctrl.SetUniform("light.ambient", ambient_color.x, ambient_color.y, ambient_color.z);
-      // uniform_ctrl.SetUniform("light.diffuse", diffuse_color.x, diffuse_color.y, diffuse_color.z);
-      uniform_ctrl.SetUniform("light.ambient", 0.2f, 0.2f, 0.2f);  // 白色光
-      uniform_ctrl.SetUniform("light.diffuse", 0.5f, 0.5f, 0.5f);  // 白色光
-      uniform_ctrl.SetUniform("light.specular", 1.0f, 1.0f, 1.0f);
-      uniform_ctrl.SetUniform("light.constant", 1.0f);
-      uniform_ctrl.SetUniform("light.linear", 0.09f);
-      uniform_ctrl.SetUniform("light.quadratic", 0.032f);
-      uniform_ctrl.SetUniform("light.position", light_position.x, light_position.y, light_position.z);
-      // uniform_ctrl.SetUniform("material.ambient", 0.0f, 0.1f, 0.06f);
-      // uniform_ctrl.SetUniform("material.diffuse", 0.0f, 0.50980392f, 0.50980392f);
-      // uniform_ctrl.SetUniform("material.specular", 1.0f, 1.0f, 1.0f);
-      uniform_ctrl.SetUniform("material.diffuse", static_cast<int32_t>(diff_map.Channel()));
-      uniform_ctrl.SetUniform("material.specular", static_cast<int32_t>(spec_map.Channel()));
-      uniform_ctrl.SetUniform("material.shininess", 32.0f);
+      // 摄像机位置
       uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
+      // 点光源
+      // uniform_ctrl.SetUniform("point_light.ambient", ambient_color.x, ambient_color.y, ambient_color.z);
+      // uniform_ctrl.SetUniform("point_light.diffuse", diffuse_color.x, diffuse_color.y, diffuse_color.z);
+      uniform_ctrl.SetUniform("point_light.position", light_position.x, light_position.y, light_position.z);
+      // 聚光
+      uniform_ctrl.SetUniform("flash_light.on", flash_light_on);
+      uniform_ctrl.SetUniform("flash_light.position", camera_position.x, camera_position.y, camera_position.z);
+      uniform_ctrl.SetUniform("flash_light.direction", camera_front.x, camera_front.y, camera_front.z);
 
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
-      
+
       diff_map.Active();
       spec_map.Active();
-      for(uint16_t index{0U};index<10U;++index){
-      glm::mat4 model{1.0f};  // 模型矩阵
-      model = glm::translate(model, cube_positions[index]);
-      model = glm::rotate(model, glm::radians(20.0f * index), glm::vec3{1.0f,0.3f,0.5f});
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);}
+      for (uint16_t index{0U}; index < 10U; ++index) {
+        glm::mat4 model{1.0f};  // 模型矩阵
+        model = glm::translate(model, cube_positions[index]);
+        model = glm::rotate(model, glm::radians(20.0f * index), glm::vec3{1.0f, 0.3f, 0.5f});
+        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      }
 
       glBindVertexArray(0);
       diff_map.Deactive();
