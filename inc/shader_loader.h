@@ -5,6 +5,8 @@
 #include <iostream>
 #include <string>
 
+#include "glm/glm.hpp"
+
 #ifndef __glad_h_
 #include "glad/glad.h"
 #endif
@@ -42,9 +44,10 @@ class ShaderProgramHolder {
  public:
   class UniformControl {
    public:
-    void SetUniform(const std::string& uniform_name, int32_t x) const;
-    void SetUniform(const std::string& uniform_name, float x) const;
-    void SetUniform(const std::string& uniform_name, float x, float y, float z) const;
+    void SetUniform(const std::string& uniform_name, int32_t x);
+    void SetUniform(const std::string& uniform_name, float x);
+    void SetUniform(const std::string& uniform_name, float x, float y, float z);
+    void SetUniform(const std::string& uniform_name, const glm::vec3& vec3);
     int32_t GetUniform(const std::string& uniform_name) const;
 
    private:
@@ -91,8 +94,7 @@ void ShaderLoader<s_type>::CompileShader() {
     if (!success) {
       char infoLog[512];
       glGetShaderInfoLog(shader_id_, 512, NULL, infoLog);
-      std::cout << "Compile shader[" << shader_id_ << "]failed. Info[" << infoLog << "]."
-                << std::endl;
+      std::cout << "Compile shader[" << shader_id_ << "]failed. Info[" << infoLog << "]." << std::endl;
     } else {
       compile_state_ = true;
     }

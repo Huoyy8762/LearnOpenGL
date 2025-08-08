@@ -1,6 +1,7 @@
 #include "window.h"
 
 #include <cstdint>
+#include <cstdio>  // sprintf
 #include <iostream>
 #include <string>
 
@@ -12,7 +13,11 @@
 
 namespace {
 
-float rotate_rate{0.0f};         // 模型转动角度
+constexpr glm::vec3 red{0.9f, 0.0f, 0.0f};
+constexpr glm::vec3 green{0.2f, 0.7f, 0.2f};
+constexpr glm::vec3 blue{0.1f, 0.3f, 0.9f};
+constexpr glm::vec3 yellow{1.0f, 1.0f, 0.0f};
+
 bool flash_light_on{false};      // 聚光灯开关
 bool flash_light_is_set{false};  // 防止闪烁
 
@@ -26,17 +31,6 @@ void scroll_callback(GLFWwindow* window, double xoffset, double yoffset) { camer
 
 void processInput(GLFWwindow* window) {
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) glfwSetWindowShouldClose(window, true);
-  if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) {
-    if (rotate_rate < 360.0f) {
-      rotate_rate += 0.05f;
-    }
-  }
-  if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) {
-    if (0.0f < rotate_rate) {
-      rotate_rate -= 0.05f;
-    }
-  }
-
   // Move
   static float last_frame_time{0.0f};                            // 上一帧生成的时间
   float current_frame_time{static_cast<float>(glfwGetTime())};   // 当前帧生成的时间
@@ -192,6 +186,13 @@ void OpenGlWindow::Run() {
     glm::vec3{ 1.5f,  0.2f, -1.5f},
     glm::vec3{-1.3f,  1.0f, -1.5f}
   };
+  
+  glm::vec3 point_light_positions[] {
+    glm::vec3( 0.7f,  0.2f,  2.0f),
+    glm::vec3( 2.3f, -3.3f, -4.0f),
+    glm::vec3(-4.0f,  2.0f, -12.0f),
+    glm::vec3( 0.0f,  0.0f, -3.0f)
+};
   // clang-format on
 
   uint32_t model_vbo, model_ebo, model_vao;
@@ -244,14 +245,24 @@ void OpenGlWindow::Run() {
   glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
   {  // 初始化 uniform (常量)
-    const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
+    ShaderProgramHolder::UniformControl uniform_ctrl{model_program.Active()};
+    // 定向光
+    uniform_ctrl.SetUniform("directional_light.direction", -0.2f, -1.0f, -0.3f);  // 方向
+    uniform_ctrl.SetUniform("directional_light.ambient", 0.35f, 0.35f, 0.35f);    // 环境光
+    uniform_ctrl.SetUniform("directional_light.diffuse", 0.6f, 0.6f, 0.6f);       // 漫反射
+    uniform_ctrl.SetUniform("directional_light.specular", 0.8f, 0.8f, 0.8f);      // 镜面反射
     // 点光源
-    uniform_ctrl.SetUniform("point_light.ambient", 0.2f, 0.2f, 0.2f);   // 环境光
-    uniform_ctrl.SetUniform("point_light.diffuse", 0.5f, 0.5f, 0.5f);   // 漫反射
-    uniform_ctrl.SetUniform("point_light.specular", 1.0f, 1.0f, 1.0f);  // 高光反射
-    uniform_ctrl.SetUniform("point_light.constant", 1.0f);              // 衰减系数1
-    uniform_ctrl.SetUniform("point_light.linear", 0.09f);               // 衰减系数2
-    uniform_ctrl.SetUniform("point_light.quadratic", 0.032f);           // 衰减系数3
+    for (uint16_t index{0U}; index < 4U; ++index) {
+      char buff[30];
+      (void)sprintf(&buff[0], "point_light.position[%u]", index);
+      uniform_ctrl.SetUniform(buff, point_light_positions[index]);
+    }
+    uniform_ctrl.SetUniform("point_light.ambient", 0.05f, 0.05f, 0.05f);  // 环境光
+    uniform_ctrl.SetUniform("point_light.diffuse", green * 0.9f);         // 漫反射
+    uniform_ctrl.SetUniform("point_light.specular", green);               // 镜面反射
+    uniform_ctrl.SetUniform("point_light.constant", 1.0f);                // 衰减系数1
+    uniform_ctrl.SetUniform("point_light.linear", 0.09f);                 // 衰减系数2
+    uniform_ctrl.SetUniform("point_light.quadratic", 0.032f);             // 衰减系数3
     // 聚光
     uniform_ctrl.SetUniform("flash_light.cos_inner_cutoff", glm::cos(glm::radians(10.5f)));  // 内切光角余弦值
     uniform_ctrl.SetUniform("flash_light.cos_outer_cutoff", glm::cos(glm::radians(13.5f)));  // 外切光角余弦值
@@ -265,7 +276,7 @@ void OpenGlWindow::Run() {
   }
 
   while (!glfwWindowShouldClose(window_)) {
-    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+    glClearColor(0.961f, 0.961f, 0.863f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     // keyboard input
     processInput(window_);
@@ -277,7 +288,7 @@ void OpenGlWindow::Run() {
     const float current_time{static_cast<float>(glfwGetTime())};
     // constexpr float radius{1.5f};
     // glm::vec3 light_position{glm::cos(current_time) * radius, 1.0f, glm::sin(current_time) * radius};
-    glm::vec3 light_position{1.2f, 1.0f, 2.0f};
+    // glm::vec3 light_position{1.2f, 1.0f, 2.0f};
     // const glm::vec3 light_color{glm::abs(glm::sin(current_time * 2.0f)), glm::abs(glm::sin(current_time * 0.7f)),
     //                             glm::abs(glm::sin(current_time * 1.3f))};
     // const glm::vec3 ambient_color{light_color * glm::vec3{0.1f}};
@@ -287,13 +298,12 @@ void OpenGlWindow::Run() {
     {  // 绘制模型
       glBindVertexArray(model_vao);
 
-      const ShaderProgramHolder::UniformControl& uniform_ctrl{model_program.Active()};
+      ShaderProgramHolder::UniformControl uniform_ctrl{model_program.Active()};
       // 摄像机位置
       uniform_ctrl.SetUniform("camera_coord", camera_position.x, camera_position.y, camera_position.z);
       // 点光源
       // uniform_ctrl.SetUniform("point_light.ambient", ambient_color.x, ambient_color.y, ambient_color.z);
       // uniform_ctrl.SetUniform("point_light.diffuse", diffuse_color.x, diffuse_color.y, diffuse_color.z);
-      uniform_ctrl.SetUniform("point_light.position", light_position.x, light_position.y, light_position.z);
       // 聚光
       uniform_ctrl.SetUniform("flash_light.on", flash_light_on);
       uniform_ctrl.SetUniform("flash_light.position", camera_position.x, camera_position.y, camera_position.z);
@@ -320,17 +330,19 @@ void OpenGlWindow::Run() {
     {  // 绘制光源
       glBindVertexArray(light_vao);
 
-      const ShaderProgramHolder::UniformControl& uniform_ctrl{light_program.Active()};
-      // uniform_ctrl.SetUniform("light_color", light_color.x, light_color.y, light_color.z);
+      ShaderProgramHolder::UniformControl uniform_ctrl{light_program.Active()};
+      uniform_ctrl.SetUniform("light_color", green);
 
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-      glm::mat4 model{1.0f};  // 模型矩阵
-      model = glm::translate(model, light_position);
-      model = glm::scale(model, glm::vec3(0.2f));
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      for (uint16_t index{0U}; index < 4U; ++index) {
+        glm::mat4 model{1.0f};  // 模型矩阵
+        model = glm::translate(model, point_light_positions[index]);
+        model = glm::scale(model, glm::vec3(0.2f));
+        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      }
 
       glBindVertexArray(0);
     }

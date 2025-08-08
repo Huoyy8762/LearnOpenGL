@@ -3,6 +3,7 @@
 #include <fstream>
 
 #include "gl_error.h"
+#include "glm/glm.hpp"
 
 ShaderLoaderBase::ShaderLoaderBase(const std::string& shader_file)
     : shader_id_(0U), compile_state_(false), shader_code_("") {
@@ -109,39 +110,52 @@ ShaderProgramHolder::UniformControl ShaderProgramHolder::Active() {
   return ret;
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, int32_t x) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, int32_t x) {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
       glUniform1i(uniform_location, x);
     } else {
-      std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
+        std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
     }
   } else {
     std::cout << "Invalid shader program." << std::endl;
   }
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x) {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
       glUniform1f(uniform_location, x);
     } else {
-      std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
+        std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
     }
   } else {
     std::cout << "Invalid shader program." << std::endl;
   }
 }
 
-void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x, float y, float z) const {
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, float x, float y, float z) {
   if (0 != program_id_) {
     const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
     if (-1 != uniform_location) {
       glUniform3f(uniform_location, x, y, z);
     } else {
-      std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
+        std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
+    }
+  } else {
+    std::cout << "Invalid shader program." << std::endl;
+  }
+}
+
+void ShaderProgramHolder::UniformControl::SetUniform(const std::string& uniform_name, const glm::vec3& vec3) {
+  if (0 != program_id_) {
+    const int32_t uniform_location{glGetUniformLocation(program_id_, uniform_name.c_str())};
+    if (-1 != uniform_location) {
+      glUniform3f(uniform_location, vec3.x, vec3.y, vec3.z);
+    } else {
+        std::cout << "No such uniform[" << uniform_name.c_str() << "]." << std::endl;
     }
   } else {
     std::cout << "Invalid shader program." << std::endl;

@@ -5,5 +5,5 @@ out vec4 output_color;
 uniform vec3 light_color;
 
 void main() {
-    output_color = vec4(1.0);
+    output_color = vec4(light_color, 1.0);
 }
