@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.14)
 
-project(leran_opengl)
+project(learn_opengl)
 
 file(GLOB SOUCRE_FILE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp

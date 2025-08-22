@@ -156,31 +156,29 @@ void OpenGlWindow::Run() {
       20, 21, 22, 22, 23, 20, // top
     };
     
-    glm::vec3 cube_positions[]{
-      glm::vec3( 0.0f,  0.0f,  0.0f), 
-      glm::vec3( 2.0f,  5.0f, -15.0f), 
-      glm::vec3(-1.5f, -2.2f, -2.5f),  
-      glm::vec3(-3.8f, -2.0f, -12.3f),  
-      glm::vec3( 2.4f, -0.4f, -3.5f),  
-      glm::vec3(-1.7f,  3.0f, -7.5f),  
-      glm::vec3( 1.3f, -2.0f, -2.5f),  
-      glm::vec3( 1.5f,  2.0f, -2.5f), 
-      glm::vec3( 1.5f,  0.2f, -1.5f), 
-      glm::vec3(-1.3f,  1.0f, -1.5f)  
+    float plane_vertices[]{
+    // positions          // texture Coords (note we set these higher than 1 (together with GL_REPEAT as texture wrapping mode). this will cause the floor texture to repeat)
+     5.0f, -0.5f,  5.0f,  1.0f, 0.0f,
+    -5.0f, -0.5f,  5.0f,  0.0f, 0.0f,
+    -5.0f, -0.5f, -5.0f,  0.0f, 1.0f,
+
+     5.0f, -0.5f,  5.0f,  1.0f, 0.0f,
+    -5.0f, -0.5f, -5.0f,  0.0f, 1.0f,
+     5.0f, -0.5f, -5.0f,  1.0f, 1.0f								
     };
     // clang-format on
 
-    uint32_t VBO, EBO1, VAO1;
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO1);
-    glGenVertexArrays(1, &VAO1);
+    uint32_t cube_vbo, cube_ebo, cube_vao;
+    glGenBuffers(1, &cube_vbo);
+    glGenBuffers(1, &cube_ebo);
+    glGenVertexArrays(1, &cube_vao);
     // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure
     // vertex attributes(s).
-    glBindVertexArray(VAO1);
+    glBindVertexArray(cube_vao);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBindBuffer(GL_ARRAY_BUFFER, cube_vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO1);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cube_ebo);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
@@ -188,34 +186,41 @@ void OpenGlWindow::Run() {
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
-    // note that this is allowed, the call to glVertexAttribPointer registered VBO as the vertex
+    // note that this is allowed, the call to glVertexAttribPointer registered cube_vbo as the vertex
     // attribute's bound vertex buffer object so afterwards we can safely unbind
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-
-    TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
-    TextureControler ctrl_container{tex_loader.Create2DTexture("container", "../texture/container.jpg")};
-    // ctrl_container.SetWrapSolution(GL_CLAMP_TO_EDGE,GL_CLAMP_TO_EDGE);
-    // ctrl_container.SetFilterSolution(GL_LINEAR,GL_LINEAR);
-    TextureControler ctrl_awesome{tex_loader.Create2DTexture("awesomeface", "../texture/awesomeface.png")};
-    // ctrl_awesome.SetWrapSolution(GL_REPEAT,GL_REPEAT);
-
     // You can unbind the VAO afterwards so other VAO calls won't accidentally modify this VAO, but
     // this rarely happens. Modifying other VAOs requires a call to glBindVertexArray anyways so we
     // generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
     glBindVertexArray(0);
 
+    unsigned int plane_vao, plane_vbo;
+    glGenVertexArrays(1, &plane_vao);
+    glGenBuffers(1, &plane_vbo);
+    glBindVertexArray(plane_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, plane_vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(plane_vertices), plane_vertices, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glBindVertexArray(0);
+
+    TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
+    TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
+    TextureControler ctrl_metal{tex_loader.Create2DTexture("awesomeface", "../texture/metal.jpg")};
+    const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
+
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LESS);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     while (!glfwWindowShouldClose(window_)) {
-      glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+      glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
       // keyboard input
       processInput(window_);
-
-      glBindVertexArray(VAO1);  // seeing as we only have a single VAO there's no need to bind it
-                                // every time, but we'll do so to keep things a bit more organized
 
       //----------Transform-------------------
       // 投影矩阵
@@ -223,29 +228,39 @@ void OpenGlWindow::Run() {
       projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
                                     0.1f, 100.0f);
 
-      const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
-      uniform_ctrl.SetUniform("texture1", 0);
-      uniform_ctrl.SetUniform("texture2", 1);
-
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-      for (uint32_t index{0U}; index < 10; ++index) {
-        glm::mat4 model{1.0f};  // 模型矩阵
-        model = glm::translate(model, cube_positions[index]);
-        model = glm::rotate(model, glm::radians(rotate_rate), glm::vec3(1.0f, 1.0f, 1.0f));
-        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-        glDrawElements(GL_TRIANGLES, 48, GL_UNSIGNED_INT, 0);
-      }
+      // cubes
+      glBindVertexArray(cube_vao);  // seeing as we only have a single VAO there's no need to bind it every time, but
+                                    // we'll do so to keep things a bit more organized
+      ctrl_marble.Active();
+      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
+      glm::mat4 model{1.0f};  // 模型矩阵
+      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      model = {1.0f};
+      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
-
+      // floor
+      glBindVertexArray(plane_vao);
+      ctrl_metal.Active();
+      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      glBindVertexArray(0);
       glfwPollEvents();
       glfwSwapBuffers(window_);
     }
     // optional: de-allocate all resources once they've outlived their purpose:
     // ------------------------------------------------------------------------
-    glDeleteVertexArrays(1, &VAO1);
-    glDeleteBuffers(1, &VBO);
-    glDeleteBuffers(1, &EBO1);
+    glDeleteVertexArrays(1, &cube_vao);
+    glDeleteBuffers(1, &cube_vbo);
+    glDeleteBuffers(1, &cube_ebo);
+    glDeleteVertexArrays(1, &plane_vao);
+    glDeleteBuffers(1, &plane_vbo);
   }
 }

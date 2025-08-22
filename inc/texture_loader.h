@@ -25,7 +25,7 @@ class TextureControler {
  private:
   TextureControler(uint32_t id, uint32_t channel);
 
- private:
+ public:
   uint32_t texture_id_;
   uint32_t belong_channel_;
   friend class TextureLoader;
