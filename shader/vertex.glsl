@@ -1,7 +1,7 @@
 #version 330 core
 layout(location = 0) in vec3 position;      // 当前计算的顶点的局部空间坐标
-layout(location = 1) in vec2 vertex_coord;  // 纹理坐标
-layout(location = 2) in vec3 vertex_normal; // 当前计算的顶点的局部空间法向量
+layout(location = 1) in vec3 vertex_normal; // 当前计算的顶点的局部空间法向量
+layout(location = 2) in vec2 vertex_coord;  // 纹理坐标
 
 out vec3 normal;            // 当前计算的片段的世界空间法向量
 out vec3 fragment_coord;    // 当前计算的片段的世界空间坐标

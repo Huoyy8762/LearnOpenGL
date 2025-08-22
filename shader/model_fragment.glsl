@@ -10,7 +10,7 @@ struct DirectionalLight {
 };
 
 struct PointLight {
-    vec3 position[NUM_POINT_LIGHTS];
+    vec3 position;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
@@ -31,8 +31,8 @@ struct FlashLight {
 };
 
 struct Material {
-    sampler2D diffuse;
-    sampler2D specular;
+    sampler2D diffuse1;
+    sampler2D specular1;
     float shininess;
 };
 
@@ -55,9 +55,9 @@ void main() {
     // 标准化当前片段的法向量
     vec3 normal_vec = normalize(normal);
     // 漫反射纹理采样
-    vec3 tex_sample_diffuse = vec3(texture(material.diffuse, diffuse_tex_coord));
+    vec3 tex_sample_diffuse = vec3(texture(material.diffuse1, diffuse_tex_coord));
     // 镜面反射纹理采样
-    vec3 tex_sample_specular = vec3(texture(material.specular, diffuse_tex_coord));
+    vec3 tex_sample_specular = vec3(texture(material.specular1, diffuse_tex_coord));
     // 第一阶段：定向光照
     vec3 result = CalaulateDirectionalLight(normal_vec, tex_sample_diffuse, tex_sample_specular);
     // 第二阶段：点光源
@@ -91,7 +91,7 @@ vec3 CalaulatePointLight(int index, vec3 normal, vec3 tex_diffuse, vec3 tex_spec
     // 计算环境光分量ambient
     vec3 ambient = point_light.ambient * tex_diffuse;
     // 计算漫反射分量diffuse
-    vec3 light_vec = normalize(point_light.position[index] - fragment_coord);
+    vec3 light_vec = normalize(point_light.position - fragment_coord);
     float diffuse_cos = max(dot(normal, light_vec), 0.0);
     vec3 diffuse = point_light.diffuse * diffuse_cos * tex_diffuse;
     // 计算镜面反射分量specular
@@ -101,7 +101,7 @@ vec3 CalaulatePointLight(int index, vec3 normal, vec3 tex_diffuse, vec3 tex_spec
     vec3 specular = point_light.specular * specular_cos * tex_specular;
     // 计算点光源衰减
     // Fatt = 1.0 / (Kc + Kl ∗ d + Kq ∗ d^2) 光强衰减公式
-    float plight_distance = length(point_light.position[index] - fragment_coord);
+    float plight_distance = length(point_light.position - fragment_coord);
     float plight_attenuation = 1.0 / (point_light.constant + point_light.linear * plight_distance + point_light.quadratic * (plight_distance * plight_distance));
     diffuse *= plight_attenuation;
     specular *= plight_attenuation;

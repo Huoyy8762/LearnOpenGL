@@ -16,10 +16,13 @@ ${SOUCRE_FILE}
 ${OTHER_SOUCRE_FILE}
 )
 
+file(COPY ${PROJECT_SOURCE_DIR}/lib/libassimp-5.dll DESTINATION ${CMAKE_CURRENT_BINARY_DIR})
+
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/inc)
 
 target_link_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/lib/)
 
 target_link_libraries(${PROJECT_NAME}
 glfw3
+assimp
 )
