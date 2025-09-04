@@ -208,7 +208,7 @@ void OpenGlWindow::Run() {
 
     TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
     TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
-    TextureControler ctrl_metal{tex_loader.Create2DTexture("awesomeface", "../texture/metal.jpg")};
+    TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
     const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
