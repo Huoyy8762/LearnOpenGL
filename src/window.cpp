@@ -101,9 +101,12 @@ void OpenGlWindow::Run() {
   if (init_state_) {
     ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
     ShaderLoader<ShaderType::Fragment> fshader{"../shader/fragment.glsl"};
+    ShaderLoader<ShaderType::Fragment> fshader_pure_clour{"../shader/fragment_pure_color.glsl"};
 
     ShaderProgramHolder program{};
     program.AddShader(vshader).AddShader(fshader);
+    ShaderProgramHolder program2{};
+    program2.AddShader(vshader).AddShader(fshader_pure_clour);
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -209,16 +212,56 @@ void OpenGlWindow::Run() {
     TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
     TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
     TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
-    const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+    glEnable(GL_STENCIL_TEST);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+    auto DrawTwoCubes = [cube_vao, &ctrl_marble](const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
+      glBindVertexArray(cube_vao);
+      ctrl_marble.Active();
+      un_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
+      glm::mat4 model{1.0f};  // 模型矩阵
+      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
+      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      model = {1.0f};
+      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      glBindVertexArray(0);
+    };
+
+    auto DrawFloor = [plane_vao, &ctrl_metal](const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
+      glBindVertexArray(plane_vao);
+      ctrl_metal.Active();
+      un_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
+      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      glBindVertexArray(0);
+    };
+
+    auto DrawCubesOutLine = [cube_vao](const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
+      glBindVertexArray(cube_vao);
+      glm::mat4 model{1.0f};  // 模型矩阵
+      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
+      model = glm::scale(model, glm::vec3{1.1f});
+      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      model = {1.0f};
+      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      model = glm::scale(model, glm::vec3{1.1f});
+      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      glBindVertexArray(0);
+    };
 
     while (!glfwWindowShouldClose(window_)) {
       glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
       // keyboard input
       processInput(window_);
 
@@ -227,31 +270,27 @@ void OpenGlWindow::Run() {
       glm::mat4 projection{1.0f};
       projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
                                     0.1f, 100.0f);
-
+      const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
-      // cubes
-      glBindVertexArray(cube_vao);  // seeing as we only have a single VAO there's no need to bind it every time, but
-                                    // we'll do so to keep things a bit more organized
-      ctrl_marble.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
-      glm::mat4 model{1.0f};  // 模型矩阵
-      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-      model = {1.0f};
-      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-      glBindVertexArray(0);
+      glStencilFunc(GL_ALWAYS, 1, 0xFF);
+      glStencilMask(0xFF);
+      DrawTwoCubes(uniform_ctrl);
+      glStencilMask(0x00);
       // floor
-      glBindVertexArray(plane_vao);
-      ctrl_metal.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
-      glDrawArrays(GL_TRIANGLES, 0, 6);
-      glBindVertexArray(0);
+      DrawFloor(uniform_ctrl);
+      // cubes outline
+      glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+
+      glDisable(GL_DEPTH_TEST);
+      const ShaderProgramHolder::UniformControl& uniform_ctrl2{program2.Active()};
+      glUniformMatrix4fv(uniform_ctrl2.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
+      glUniformMatrix4fv(uniform_ctrl2.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+      DrawCubesOutLine(uniform_ctrl2);
+      glStencilMask(0xFF);
+      glEnable(GL_DEPTH_TEST);
+
       glfwPollEvents();
       glfwSwapBuffers(window_);
     }
