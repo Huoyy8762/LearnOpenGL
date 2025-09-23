@@ -105,8 +105,8 @@ void OpenGlWindow::Run() {
 
     ShaderProgramHolder program{};
     program.AddShader(vshader).AddShader(fshader);
-    ShaderProgramHolder program2{};
-    program2.AddShader(vshader).AddShader(fshader_pure_clour);
+    ShaderProgramHolder outline_shader{};
+    outline_shader.AddShader(vshader).AddShader(fshader_pure_clour);
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -220,16 +220,13 @@ void OpenGlWindow::Run() {
     glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    auto DrawTwoCubes = [cube_vao, &ctrl_marble](const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
+    auto DrawCube = [cube_vao, &ctrl_marble](const glm::vec3& cube_position,
+                                             const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
       glBindVertexArray(cube_vao);
       ctrl_marble.Active();
       un_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
       glm::mat4 model{1.0f};  // 模型矩阵
-      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
-      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-      model = {1.0f};
-      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      model = glm::translate(model, cube_position);
       glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
@@ -244,15 +241,11 @@ void OpenGlWindow::Run() {
       glBindVertexArray(0);
     };
 
-    auto DrawCubesOutLine = [cube_vao](const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
+    auto DrawCubeOutLine = [cube_vao](const glm::vec3& cube_position,
+                                      const ShaderProgramHolder::UniformControl& un_ctrl) -> void {
       glBindVertexArray(cube_vao);
       glm::mat4 model{1.0f};  // 模型矩阵
-      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
-      model = glm::scale(model, glm::vec3{1.1f});
-      glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
-      model = {1.0f};
-      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      model = glm::translate(model, cube_position);
       model = glm::scale(model, glm::vec3{1.1f});
       glUniformMatrix4fv(un_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
@@ -273,23 +266,54 @@ void OpenGlWindow::Run() {
       const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+      const ShaderProgramHolder::UniformControl& outline_ctrl{outline_shader.Active()};
+      glUniformMatrix4fv(outline_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
+      glUniformMatrix4fv(outline_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
+      constexpr glm::vec3 cube1_pos{-1.0f, 0.1f, -1.0f};
+      constexpr glm::vec3 cube2_pos{2.0f, 0.1f, 0.0f};
+
+      // 绘制第一个方块
+      program.Active();
+      // 绘制方块实体时永远通过模板测试
+      // 因为设定了glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE); 深度测试(通过)将使得方块实体的片段模板值REPLACE为ref(1)
+      glStencilFunc(GL_ALWAYS, 1, 0xFF);
+      // 启用模板缓冲写入
+      glStencilMask(0xFF);
+      DrawCube(cube1_pos, uniform_ctrl);
+      glStencilMask(0x00);
+      // 绘制第一个方块的轮廓
+      outline_shader.Active();
+      // 绘制片段模板值不为1的部分
+      glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+      DrawCubeOutLine(cube1_pos, outline_ctrl);
+
+      // 绘制下一个方块前清除模板缓冲, 教程没说但实际这里要启用模板缓冲写入才能清除成功
+      glStencilMask(0xFF);
+      glClear(GL_STENCIL_BUFFER_BIT);
+
+      // 绘制第二个方块
+      program.Active();
       glStencilFunc(GL_ALWAYS, 1, 0xFF);
       glStencilMask(0xFF);
-      DrawTwoCubes(uniform_ctrl);
+      DrawCube(cube2_pos, uniform_ctrl);
       glStencilMask(0x00);
-      // floor
-      DrawFloor(uniform_ctrl);
-      // cubes outline
+      outline_shader.Active();
       glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+      DrawCubeOutLine(cube2_pos, outline_ctrl);
 
-      glDisable(GL_DEPTH_TEST);
-      const ShaderProgramHolder::UniformControl& uniform_ctrl2{program2.Active()};
-      glUniformMatrix4fv(uniform_ctrl2.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
-      glUniformMatrix4fv(uniform_ctrl2.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
-      DrawCubesOutLine(uniform_ctrl2);
+      // 绘制地板前清除模板缓冲，或者可以不清除模板缓冲，
+      // 设定glStencilFunc(GL_ALWAYS, 1, 0xFF); 绘制地板时模板缓冲永远通过
+      // 这样就必须在最后glStencilMask(0xFF); 保持保持模板缓冲写入是启用状态
       glStencilMask(0xFF);
-      glEnable(GL_DEPTH_TEST);
+      glClear(GL_STENCIL_BUFFER_BIT);
+      // 绘制地板
+      program.Active();
+      glStencilFunc(GL_ALWAYS, 1, 0xFF);
+      DrawFloor(uniform_ctrl);
+
+      // 最后保持模板缓冲写入是启用状态
+      // glStencilMask(0xFF);
 
       glfwPollEvents();
       glfwSwapBuffers(window_);
