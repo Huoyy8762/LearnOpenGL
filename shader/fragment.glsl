@@ -6,7 +6,8 @@ out vec4 output_color;
 uniform sampler2D texture;
 
 void main() {
-    output_color = texture(texture, vert_tex_coord);
-    // 内建gl_FragCoord向量的z值包含了那个特定片段的深度值
-    // output_color = vec4(vec3(gl_FragCoord.z), 1.0f);
+    vec4 tex_color = texture(texture, vert_tex_coord);
+    if(tex_color.a < 0.1)
+        discard;
+    output_color = tex_color;
 }

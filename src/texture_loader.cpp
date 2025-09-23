@@ -68,10 +68,19 @@ TextureControler TextureLoader::Create2DTexture(const std::string& tex_name, con
       // 加载并生成纹理
       std::string path_suffix{tex_file_path.substr(tex_file_path.find_last_of("."))};
       if ((".png" == path_suffix) || (".PNG" == path_suffix)) {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, attr->width, attr->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, attr->width, attr->height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        // for this tutorial: use GL_CLAMP_TO_EDGE to prevent semi-transparent borders. Due to interpolation it takes
+        // texels from next repeat
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        printf("Debug [%s]\n", attr->texture_name.c_str());
       } else {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, attr->width, attr->height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
       }
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
       glGenerateMipmap(GL_TEXTURE_2D);
       ctrl.texture_id_ = attr->id;
       ctrl.belong_channel_ = attr->belong_channel;

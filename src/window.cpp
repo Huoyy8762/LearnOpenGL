@@ -166,6 +166,25 @@ void OpenGlWindow::Run() {
     -5.0f, -0.5f, -5.0f,  0.0f, 1.0f,
      5.0f, -0.5f, -5.0f,  1.0f, 1.0f								
     };
+
+    float transparent_vertices[]{
+    // positions         // texture coords
+    0.0f,  0.5f,  0.0f,  0.0f,  1.0f,
+    0.0f, -0.5f,  0.0f,  0.0f,  0.0f,
+    1.0f, -0.5f,  0.0f,  1.0f,  0.0f,
+
+    0.0f,  0.5f,  0.0f,  0.0f,  1.0f,
+    1.0f, -0.5f,  0.0f,  1.0f,  0.0f,
+    1.0f,  0.5f,  0.0f,  1.0f,  1.0f
+    };
+    
+    glm::vec3 vegetation[]{
+      glm::vec3(-1.5f, 0.0f, -0.48f),
+      glm::vec3(1.5f, 0.0f, 0.51f),
+      glm::vec3(0.0f, 0.0f, 0.7f),
+      glm::vec3(-0.3f, 0.0f, -2.3f),
+      glm::vec3(0.5f, 0.0f, -0.6f)
+    };
     // clang-format on
 
     uint32_t cube_vbo, cube_ebo, cube_vao;
@@ -206,9 +225,22 @@ void OpenGlWindow::Run() {
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
+    unsigned int transparent_vao, transparent_vbo;
+    glGenVertexArrays(1, &transparent_vao);
+    glGenBuffers(1, &transparent_vbo);
+    glBindVertexArray(transparent_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, transparent_vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(transparent_vertices), transparent_vertices, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glBindVertexArray(0);
+
     TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
     TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
     TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
+    TextureControler ctrl_grass{tex_loader.Create2DTexture("grass", "../texture/grass.png")};
     const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -232,8 +264,7 @@ void OpenGlWindow::Run() {
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
       // cubes
-      glBindVertexArray(cube_vao);  // seeing as we only have a single VAO there's no need to bind it every time, but
-                                    // we'll do so to keep things a bit more organized
+      glBindVertexArray(cube_vao);
       ctrl_marble.Active();
       uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
       glm::mat4 model{1.0f};  // 模型矩阵
@@ -252,6 +283,19 @@ void OpenGlWindow::Run() {
       glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
       glDrawArrays(GL_TRIANGLES, 0, 6);
       glBindVertexArray(0);
+
+      // grass
+      glBindVertexArray(transparent_vao);
+      ctrl_grass.Active();
+      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_grass.belong_channel_));
+      for (const glm::vec3& pos : vegetation) {
+        glm::mat4 model{1.0f};
+        model = glm::translate(model, pos);
+        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+      }
+      glBindVertexArray(0);
+
       glfwPollEvents();
       glfwSwapBuffers(window_);
     }
@@ -262,5 +306,7 @@ void OpenGlWindow::Run() {
     glDeleteBuffers(1, &cube_ebo);
     glDeleteVertexArrays(1, &plane_vao);
     glDeleteBuffers(1, &plane_vbo);
+    glDeleteVertexArrays(1, &transparent_vao);
+    glDeleteBuffers(1, &transparent_vbo);
   }
 }
