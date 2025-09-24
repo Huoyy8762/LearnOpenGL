@@ -103,6 +103,8 @@ glm::mat4 Camera::LookAt() {
   return CreatelookAt();
 }
 
+glm::vec3 Camera::Position() { return camera_position_; }
+
 glm::mat4 Camera::CreatelookAt() {
   glm::mat4 result{1.0f};
   // 第一列 (Right)

@@ -39,6 +39,8 @@ class Camera {
 
   glm::mat4 LookAt();
 
+  glm::vec3 Position();
+
  private:
   glm::mat4 CreatelookAt();
 

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <iostream>
+#include <map>
 #include <string>
 
 #include "camera.h"
@@ -241,11 +242,15 @@ void OpenGlWindow::Run() {
     TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
     TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
     TextureControler ctrl_grass{tex_loader.Create2DTexture("grass", "../texture/grass.png")};
+    TextureControler ctrl_window{tex_loader.Create2DTexture("window", "../texture/blending_transparent_window.png")};
+
     const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LESS);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     while (!glfwWindowShouldClose(window_)) {
@@ -284,13 +289,18 @@ void OpenGlWindow::Run() {
       glDrawArrays(GL_TRIANGLES, 0, 6);
       glBindVertexArray(0);
 
-      // grass
+      // windows
       glBindVertexArray(transparent_vao);
-      ctrl_grass.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_grass.belong_channel_));
-      for (const glm::vec3& pos : vegetation) {
+      ctrl_window.Active();
+      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_window.belong_channel_));
+      // 对距离摄像机不同的窗户由远倒近绘制
+      std::map<float, uint16_t> windows_distance_order{};
+      for (uint16_t index{0U}; index < (sizeof(vegetation) / sizeof(glm::vec3)); ++index) {
+        windows_distance_order.insert(std::make_pair(glm::length(camera.Position() - vegetation[index]), index));
+      }
+      for (auto iter{windows_distance_order.rbegin()}; iter != windows_distance_order.rend(); ++iter) {
         glm::mat4 model{1.0f};
-        model = glm::translate(model, pos);
+        model = glm::translate(model, vegetation[iter->second]);
         glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
         glDrawArrays(GL_TRIANGLES, 0, 6);
       }
