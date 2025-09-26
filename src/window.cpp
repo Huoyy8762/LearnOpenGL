@@ -117,44 +117,45 @@ void OpenGlWindow::Run() {
     // -0.5f,  0.5f, 0.0f,   1.0f, 1.0f, 0.0f,   0.0f, 1.0f    // 左上      
     // };
     float vertices[]{
-    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
-
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
-    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
-
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-    -0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-
-     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
-     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-
-    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
-     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
-     0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
-    -0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
-
+    // top
     -0.5f,  0.5f,  0.5f,  0.0f, 0.0f,
      0.5f,  0.5f,  0.5f,  1.0f, 0.0f,
      0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
     -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+    // bottom
+    -0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f, -0.5f, -0.5f,  1.0f, 1.0f,
+    // right
+     0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  1.0f, 1.0f,
+     0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+    // left
+    -0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+    -0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
+    -0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+    // front
+    -0.5f, -0.5f,  0.5f,  0.0f, 0.0f,
+     0.5f, -0.5f,  0.5f,  1.0f, 0.0f,
+     0.5f,  0.5f,  0.5f,  1.0f, 1.0f,
+    -0.5f,  0.5f,  0.5f,  0.0f, 1.0f,
+    // back
+    -0.5f, -0.5f, -0.5f,  1.0f, 0.0f,
+     0.5f, -0.5f, -0.5f,  0.0f, 0.0f,
+     0.5f,  0.5f, -0.5f,  0.0f, 1.0f,
+    -0.5f,  0.5f, -0.5f,  1.0f, 1.0f
     };
 
     uint32_t indices[]{
-      0, 1, 2, 2, 3, 0,       // back
-      4, 5, 6, 6, 7, 4,       // front
-      8, 9, 10, 10, 11, 8,    // left
-      12, 13, 14, 14, 15, 12, // right
-      16, 17, 18, 18, 19, 16, // bottom
-      20, 21, 22, 22, 23, 20, // top
+      0, 1, 2, 2, 3, 0,       // top
+      4, 6, 5, 4, 7, 6,       // bottom
+      8, 9, 10, 10, 11, 8,    // right
+      12, 14, 13, 12, 15, 14, // left
+      16, 17, 18, 18, 19, 16, // front
+      20, 22, 21, 20, 23, 22  // back
     };
     
     float plane_vertices[]{
@@ -251,6 +252,11 @@ void OpenGlWindow::Run() {
     glDepthFunc(GL_LESS);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_CULL_FACE);
+    // 逆时针为正向三角形
+    glFrontFace(GL_CCW);
+    // 剔除背面
+    glCullFace(GL_BACK);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     while (!glfwWindowShouldClose(window_)) {
@@ -281,30 +287,30 @@ void OpenGlWindow::Run() {
       glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
-      // floor
-      glBindVertexArray(plane_vao);
-      ctrl_metal.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
-      glDrawArrays(GL_TRIANGLES, 0, 6);
-      glBindVertexArray(0);
+      // // floor
+      // glBindVertexArray(plane_vao);
+      // ctrl_metal.Active();
+      // uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
+      // glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
+      // glDrawArrays(GL_TRIANGLES, 0, 6);
+      // glBindVertexArray(0);
 
-      // windows
-      glBindVertexArray(transparent_vao);
-      ctrl_window.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_window.belong_channel_));
-      // 对距离摄像机不同的窗户由远倒近绘制
-      std::map<float, uint16_t> windows_distance_order{};
-      for (uint16_t index{0U}; index < (sizeof(vegetation) / sizeof(glm::vec3)); ++index) {
-        windows_distance_order.insert(std::make_pair(glm::length(camera.Position() - vegetation[index]), index));
-      }
-      for (auto iter{windows_distance_order.rbegin()}; iter != windows_distance_order.rend(); ++iter) {
-        glm::mat4 model{1.0f};
-        model = glm::translate(model, vegetation[iter->second]);
-        glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-        glDrawArrays(GL_TRIANGLES, 0, 6);
-      }
-      glBindVertexArray(0);
+      // // windows
+      // glBindVertexArray(transparent_vao);
+      // ctrl_window.Active();
+      // uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_window.belong_channel_));
+      // // 对距离摄像机不同的窗户由远倒近绘制
+      // std::map<float, uint16_t> windows_distance_order{};
+      // for (uint16_t index{0U}; index < (sizeof(vegetation) / sizeof(glm::vec3)); ++index) {
+      //   windows_distance_order.insert(std::make_pair(glm::length(camera.Position() - vegetation[index]), index));
+      // }
+      // for (auto iter{windows_distance_order.rbegin()}; iter != windows_distance_order.rend(); ++iter) {
+      //   glm::mat4 model{1.0f};
+      //   model = glm::translate(model, vegetation[iter->second]);
+      //   glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      //   glDrawArrays(GL_TRIANGLES, 0, 6);
+      // }
+      // glBindVertexArray(0);
 
       glfwPollEvents();
       glfwSwapBuffers(window_);
