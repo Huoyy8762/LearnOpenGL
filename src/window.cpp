@@ -64,6 +64,20 @@ void processInput(GLFWwindow* window) {
     camera.ResetPosition();
     glfwSetCursorPos(window, default_mouse_pos_x, default_mouse_pos_y);
   }
+  if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS) {
+    static bool line_mode{false};
+    static float last_change{0.0f};
+    if ((current_frame_time - last_change) > 0.3f) {
+      if (line_mode) {
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+        line_mode = false;
+      } else {
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+        line_mode = true;
+      }
+      last_change = current_frame_time;
+    }
+  }
 }
 
 }  // namespace
@@ -101,10 +115,14 @@ OpenGlWindow::~OpenGlWindow() {
 void OpenGlWindow::Run() {
   if (init_state_) {
     ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
+    ShaderLoader<ShaderType::Vertex> vshader_framebuffer{"../shader/vertex_for_framebuffer.glsl"};
     ShaderLoader<ShaderType::Fragment> fshader{"../shader/fragment.glsl"};
+    ShaderLoader<ShaderType::Fragment> fshader_framebuffer{"../shader/fragment_for_framebuffer.glsl"};
 
-    ShaderProgramHolder program{};
-    program.AddShader(vshader).AddShader(fshader);
+    ShaderProgramHolder program1{};
+    program1.AddShader(vshader).AddShader(fshader);
+    ShaderProgramHolder program2{};
+    program2.AddShader(vshader_framebuffer).AddShader(fshader_framebuffer);
 
     // set up vertex data (and buffer(s)) and configure vertex attributes
     // ------------------------------------------------------------------
@@ -169,23 +187,15 @@ void OpenGlWindow::Run() {
      5.0f, -0.5f, -5.0f,  1.0f, 1.0f								
     };
 
-    float transparent_vertices[]{
-    // positions         // texture coords
-    0.0f,  0.5f,  0.0f,  0.0f,  1.0f,
-    0.0f, -0.5f,  0.0f,  0.0f,  0.0f,
-    1.0f, -0.5f,  0.0f,  1.0f,  0.0f,
+    float quad_vertices[]{
+    // positions  // texture coords
+    -1.0f,  1.0f,  0.0f,  1.0f,
+    -1.0f, -1.0f,  0.0f,  0.0f,
+     1.0f, -1.0f,  1.0f,  0.0f,
 
-    0.0f,  0.5f,  0.0f,  0.0f,  1.0f,
-    1.0f, -0.5f,  0.0f,  1.0f,  0.0f,
-    1.0f,  0.5f,  0.0f,  1.0f,  1.0f
-    };
-    
-    glm::vec3 vegetation[]{
-      glm::vec3(-1.5f, 0.0f, -0.48f),
-      glm::vec3(1.5f, 0.0f, 0.51f),
-      glm::vec3(0.0f, 0.0f, 0.7f),
-      glm::vec3(-0.3f, 0.0f, -2.3f),
-      glm::vec3(0.5f, 0.0f, -0.6f)
+    -1.0f,  1.0f,  0.0f,  1.0f,
+     1.0f, -1.0f,  1.0f,  0.0f,
+     1.0f,  1.0f,  1.0f,  1.0f
     };
     // clang-format on
 
@@ -215,7 +225,7 @@ void OpenGlWindow::Run() {
     // generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
     glBindVertexArray(0);
 
-    unsigned int plane_vao, plane_vbo;
+    uint32_t plane_vao, plane_vbo;
     glGenVertexArrays(1, &plane_vao);
     glGenBuffers(1, &plane_vbo);
     glBindVertexArray(plane_vao);
@@ -227,57 +237,86 @@ void OpenGlWindow::Run() {
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
-    unsigned int transparent_vao, transparent_vbo;
-    glGenVertexArrays(1, &transparent_vao);
-    glGenBuffers(1, &transparent_vbo);
-    glBindVertexArray(transparent_vao);
-    glBindBuffer(GL_ARRAY_BUFFER, transparent_vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(transparent_vertices), transparent_vertices, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    uint32_t quad_vao, quad_vbo;
+    glGenVertexArrays(1, &quad_vao);
+    glGenBuffers(1, &quad_vbo);
+    glBindVertexArray(quad_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, quad_vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertices), quad_vertices, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
     glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
-    TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
-    TextureControler ctrl_marble{tex_loader.Create2DTexture("marble", "../texture/marble.jpg")};
-    TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
-    TextureControler ctrl_grass{tex_loader.Create2DTexture("grass", "../texture/grass.png")};
-    TextureControler ctrl_window{tex_loader.Create2DTexture("window", "../texture/blending_transparent_window.png")};
+    uint32_t fbo;
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    // 生成纹理
+    // 颜色附件纹理将被分配到纹理单元3
+    constexpr int32_t tex_color_buffer_channel{3};
+    // 纹理可读可写，所有的渲染指令将会写入到这个纹理中
+    uint32_t tex_color_buffer;
+    glGenTextures(1, &tex_color_buffer);
+    glBindTexture(GL_TEXTURE_2D, tex_color_buffer);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, windows_width, windows_height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    // 将它附加到当前绑定的帧缓冲对象
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex_color_buffer, 0);
+    // 深度和模板缓冲也可以写入到纹理中，但用渲染缓冲对象(Renderbuffer Object)更好
+    // 创建一个渲染缓冲对象
+    // 渲染缓冲对象只写，为深度测试和模板测试创建
+    uint32_t rbo;
+    glGenRenderbuffers(1, &rbo);
+    glBindRenderbuffer(GL_RENDERBUFFER, rbo);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, windows_width, windows_height);
+    // 将rbo附加到当前绑定的帧缓冲对象
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+      std::cout << "Framebuffer is not complete!" << std::endl;
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    const ShaderProgramHolder::UniformControl& uniform_ctrl{program.Active()};
+    TextureLoader& tex_loader{TextureLoader::GlobalTextureLoader()};
+    TextureControler ctrl_container{tex_loader.Create2DTexture("container", "../texture/container.jpg")};
+    TextureControler ctrl_metal{tex_loader.Create2DTexture("metal", "../texture/metal.png")};
+
+    const ShaderProgramHolder::UniformControl& uniform_ctrl{program1.Active()};
+    const ShaderProgramHolder::UniformControl& uniform_ctrl2{program2.Active()};
+    // 通过uniform告诉着色器使用3号纹理单元
+    uniform_ctrl2.SetUniform("texture_channel", tex_color_buffer_channel);
 
     // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LESS);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glEnable(GL_CULL_FACE);
-    // 逆时针为正向三角形
-    glFrontFace(GL_CCW);
-    // 剔除背面
-    glCullFace(GL_BACK);
     glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     while (!glfwWindowShouldClose(window_)) {
-      glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
       // keyboard input
       processInput(window_);
 
-      //----------Transform-------------------
+      // render
+      // -----------------------------------------------------
+      // bind to framebuffer and draw scene as we normally would to color texture
+      glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+      glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+      glEnable(GL_DEPTH_TEST);  // enable depth testing (is disabled for rendering screen-space quad)
+
       // 投影矩阵
       glm::mat4 projection{1.0f};
       projection = glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height),
                                     0.1f, 100.0f);
 
+      program1.Active();
       glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
       // cubes
       glBindVertexArray(cube_vao);
-      ctrl_marble.Active();
-      uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_marble.belong_channel_));
+      ctrl_container.Active();
+      uniform_ctrl.SetUniform("texture_channel", static_cast<int32_t>(ctrl_container.belong_channel_));
       glm::mat4 model{1.0f};  // 模型矩阵
       model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
       glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
@@ -287,30 +326,28 @@ void OpenGlWindow::Run() {
       glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
       glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
       glBindVertexArray(0);
-      // // floor
-      // glBindVertexArray(plane_vao);
-      // ctrl_metal.Active();
-      // uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_metal.belong_channel_));
-      // glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
-      // glDrawArrays(GL_TRIANGLES, 0, 6);
-      // glBindVertexArray(0);
+      // floor
+      glBindVertexArray(plane_vao);
+      ctrl_metal.Active();
+      uniform_ctrl.SetUniform("texture_channel", static_cast<int32_t>(ctrl_metal.belong_channel_));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      glBindVertexArray(0);
 
-      // // windows
-      // glBindVertexArray(transparent_vao);
-      // ctrl_window.Active();
-      // uniform_ctrl.SetUniform("texture", static_cast<int32_t>(ctrl_window.belong_channel_));
-      // // 对距离摄像机不同的窗户由远倒近绘制
-      // std::map<float, uint16_t> windows_distance_order{};
-      // for (uint16_t index{0U}; index < (sizeof(vegetation) / sizeof(glm::vec3)); ++index) {
-      //   windows_distance_order.insert(std::make_pair(glm::length(camera.Position() - vegetation[index]), index));
-      // }
-      // for (auto iter{windows_distance_order.rbegin()}; iter != windows_distance_order.rend(); ++iter) {
-      //   glm::mat4 model{1.0f};
-      //   model = glm::translate(model, vegetation[iter->second]);
-      //   glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
-      //   glDrawArrays(GL_TRIANGLES, 0, 6);
-      // }
-      // glBindVertexArray(0);
+      // now bind back to default framebuffer and draw a quad plane with the attached framebuffer color texture
+      glBindFramebuffer(GL_FRAMEBUFFER, 0);
+      glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+      glClear(GL_COLOR_BUFFER_BIT);
+
+      program2.Active();
+      glBindVertexArray(quad_vao);
+      // disable depth test so screen-space quad isn't discarded due to depth test.
+      glDisable(GL_DEPTH_TEST);
+      // use the color attachment texture as the texture of the quad plane
+      glActiveTexture(GL_TEXTURE0 + tex_color_buffer_channel);
+      glBindTexture(GL_TEXTURE_2D, tex_color_buffer);
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      glBindVertexArray(0);
 
       glfwPollEvents();
       glfwSwapBuffers(window_);
@@ -322,7 +359,10 @@ void OpenGlWindow::Run() {
     glDeleteBuffers(1, &cube_ebo);
     glDeleteVertexArrays(1, &plane_vao);
     glDeleteBuffers(1, &plane_vbo);
-    glDeleteVertexArrays(1, &transparent_vao);
-    glDeleteBuffers(1, &transparent_vbo);
+
+    glDeleteVertexArrays(1, &quad_vao);
+    glDeleteBuffers(1, &quad_vbo);
+    glDeleteFramebuffers(1, &fbo);
+    glDeleteRenderbuffers(1, &rbo);
   }
 }
