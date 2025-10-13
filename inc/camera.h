@@ -39,10 +39,12 @@ class Camera {
 
   glm::mat4 LookAt();
 
+  glm::mat4 ReversedLookAt();
+
   glm::vec3 Position();
 
  private:
-  glm::mat4 CreatelookAt();
+  glm::mat4 CreatelookAt(bool reversed);
 
  private:
   float fov_{45.0f};   // FOV

@@ -21,6 +21,7 @@ uniform sampler2D texture_channel;
 //     output_color = vec4(vec3(avg), 1.0);
 // }
 
+/*
 void main() {
     // 采样的像素点与当前像素点的距离(像素数)，增大采样距离会增大模糊程度
     // float sample_distacne = 2.0;
@@ -72,5 +73,11 @@ void main() {
     for(int i = 0; i < 9; i++) {
         color += sample_tex[i] * kernel[i];
     }
+    output_color = vec4(color, 1.0);
+}
+*/
+
+void main() {
+    vec3 color = texture(texture_channel, vert_tex_coord).rgb;
     output_color = vec4(color, 1.0);
 }

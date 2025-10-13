@@ -100,12 +100,14 @@ float Camera::Fov() { return fov_; }
 
 glm::mat4 Camera::LookAt() {
   // return glm::lookAt(camera_position_, camera_position_ + camera_front_, camera_up_);
-  return CreatelookAt();
+  return CreatelookAt(false);
 }
+
+glm::mat4 Camera::ReversedLookAt() { return CreatelookAt(true); }
 
 glm::vec3 Camera::Position() { return camera_position_; }
 
-glm::mat4 Camera::CreatelookAt() {
+glm::mat4 Camera::CreatelookAt(bool reversed) {
   glm::mat4 result{1.0f};
   // 第一列 (Right)
   result[0][0] = camera_right_.x;
@@ -119,10 +121,11 @@ glm::mat4 Camera::CreatelookAt() {
   result[3][1] = -glm::dot(camera_up_, camera_position_);  // 平移分量
 
   // 第三列 (反Forward)
-  result[0][2] = -camera_front_.x;
-  result[1][2] = -camera_front_.y;
-  result[2][2] = -camera_front_.z;
-  result[3][2] = glm::dot(camera_front_, camera_position_);  // 平移分量 (注意符号!)
+  glm::vec3 camera_front{reversed ? -camera_front_ : camera_front_};
+  result[0][2] = -camera_front.x;
+  result[1][2] = -camera_front.y;
+  result[2][2] = -camera_front.z;
+  result[3][2] = glm::dot(camera_front, camera_position_);  // 平移分量 (注意符号!)
 
   // 第四列 (齐次坐标)
   result[0][3] = 0;

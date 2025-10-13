@@ -189,13 +189,13 @@ void OpenGlWindow::Run() {
 
     float quad_vertices[]{
     // positions  // texture coords
-    -1.0f,  1.0f,  0.0f,  1.0f,
-    -1.0f, -1.0f,  0.0f,  0.0f,
-     1.0f, -1.0f,  1.0f,  0.0f,
+    -0.4f,  1.0f,  0.0f,  1.0f,
+    -0.4f,  0.4f,  0.0f,  0.0f,
+     0.4f,  0.4f,  1.0f,  0.0f,
 
-    -1.0f,  1.0f,  0.0f,  1.0f,
-     1.0f, -1.0f,  1.0f,  0.0f,
-     1.0f,  1.0f,  1.0f,  1.0f
+    -0.4f,  1.0f,  0.0f,  1.0f,
+     0.4f,  0.4f,  1.0f,  0.0f,
+     0.4f,  1.0f,  1.0f,  1.0f
     };
     // clang-format on
 
@@ -304,6 +304,7 @@ void OpenGlWindow::Run() {
 
       // render
       // -----------------------------------------------------
+      // 先绘制后视镜(离屏渲染)
       // bind to framebuffer and draw scene as we normally would to color texture
       glBindFramebuffer(GL_FRAMEBUFFER, fbo);
       glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -316,7 +317,7 @@ void OpenGlWindow::Run() {
                                     0.1f, 100.0f);
 
       program1.Active();
-      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.ReversedLookAt()));
       glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
 
       // cubes
@@ -342,9 +343,33 @@ void OpenGlWindow::Run() {
 
       // now bind back to default framebuffer and draw a quad plane with the attached framebuffer color texture
       glBindFramebuffer(GL_FRAMEBUFFER, 0);
-      glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-      glClear(GL_COLOR_BUFFER_BIT);
+      glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
+      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+      // 后绘制正向画面
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(camera.LookAt()));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+      // cubes
+      glBindVertexArray(cube_vao);
+      ctrl_container.Active();
+      uniform_ctrl.SetUniform("texture_channel", static_cast<int32_t>(ctrl_container.belong_channel_));
+      model = {1.0f};
+      model = glm::translate(model, glm::vec3{-1.0f, 0.0f, -1.0f});
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      model = {1.0f};
+      model = glm::translate(model, glm::vec3{2.0f, 0.0f, 0.0f});
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+      glBindVertexArray(0);
+      // floor
+      glBindVertexArray(plane_vao);
+      ctrl_metal.Active();
+      uniform_ctrl.SetUniform("texture_channel", static_cast<int32_t>(ctrl_metal.belong_channel_));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(glm::mat4{1.0f}));
+      glDrawArrays(GL_TRIANGLES, 0, 6);
+      glBindVertexArray(0);
 
+      // 最后把后视镜的FBO输出到默认帧缓冲
       program2.Active();
       glBindVertexArray(quad_vao);
       // disable depth test so screen-space quad isn't discarded due to depth test.
