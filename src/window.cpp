@@ -1,7 +1,6 @@
 #include "window.h"
 
 #include <cstdint>
-#include <cstdio>  // sprintf
 #include <iostream>
 #include <string>
 
@@ -113,87 +112,150 @@ void OpenGlWindow::Run() {
     std::cout << "Window init failed." << std::endl;
     return;
   }
-  ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
-  ShaderLoader<ShaderType::Fragment> mfshader{"../shader/model_fragment.glsl"};
-  ShaderLoader<ShaderType::Fragment> lfshader{"../shader/light_fragment.glsl"};
+  // ShaderLoader<ShaderType::Vertex> vshader{"../shader/vertex.glsl"};
+  // ShaderLoader<ShaderType::Fragment> mfshader{"../shader/model_fragment.glsl"};
+  // ShaderLoader<ShaderType::Fragment> lfshader{"../shader/light_fragment.glsl"};
 
-  ShaderProgramHolder model_program{};
-  model_program.AddShader(vshader).AddShader(mfshader);
-  ShaderProgramHolder light_program{};
-  light_program.AddShader(vshader).AddShader(lfshader);
+  // ShaderProgramHolder model_program{};
+  // model_program.AddShader(vshader).AddShader(mfshader);
+  // ShaderProgramHolder light_program{};
+  // light_program.AddShader(vshader).AddShader(lfshader);
 
-  stbi_set_flip_vertically_on_load(true);
+  ShaderLoader<ShaderType::Vertex> sky_vshader{"../shader/sky_vertex.glsl"};
+  ShaderLoader<ShaderType::Fragment> sky_fshader{"../shader/sky_fragment.glsl"};
+  ShaderLoader<ShaderType::Vertex> container_vshader{"../shader/container_vertex.glsl"};
+  ShaderLoader<ShaderType::Fragment> container_fshader{"../shader/container_fragment.glsl"};
+  ShaderProgramHolder sky_program{};
+  sky_program.AddShader(sky_vshader).AddShader(sky_fshader);
+  ShaderProgramHolder container_program{};
+  container_program.AddShader(container_vshader).AddShader(container_fshader);
+
+  // stbi_set_flip_vertically_on_load(true);
 
   // set up vertex data (and buffer(s)) and configure vertex attributes
   // ------------------------------------------------------------------
   // clang-format off
   float vertices[]{
-  // ---- 位置 ----
-  -0.5f, -0.5f, -0.5f,
-   0.5f, -0.5f, -0.5f,
-   0.5f,  0.5f, -0.5f,
-  -0.5f,  0.5f, -0.5f,
-
-  -0.5f, -0.5f,  0.5f,
-   0.5f, -0.5f,  0.5f,
-   0.5f,  0.5f,  0.5f,
-  -0.5f,  0.5f,  0.5f,
-
-  -0.5f, -0.5f,  0.5f,
-  -0.5f,  0.5f,  0.5f,
-  -0.5f,  0.5f, -0.5f,
-  -0.5f, -0.5f, -0.5f,
-
-   0.5f, -0.5f,  0.5f,
-   0.5f,  0.5f,  0.5f,
-   0.5f,  0.5f, -0.5f,
-   0.5f, -0.5f, -0.5f,
-
-  -0.5f, -0.5f,  0.5f,
-   0.5f, -0.5f,  0.5f,
-   0.5f, -0.5f, -0.5f,
-  -0.5f, -0.5f, -0.5f,
-
-  -0.5f,  0.5f,  0.5f,
-   0.5f,  0.5f,  0.5f,
-   0.5f,  0.5f, -0.5f,
-  -0.5f,  0.5f, -0.5f,
+  // top
+  -1.0f,  1.0f,  1.0f,  0.0f, 0.0f,
+   1.0f,  1.0f,  1.0f,  1.0f, 0.0f,
+   1.0f,  1.0f, -1.0f,  1.0f, 1.0f,
+  -1.0f,  1.0f, -1.0f,  0.0f, 1.0f,
+  // bottom
+  -1.0f, -1.0f,  1.0f,  1.0f, 0.0f,
+   1.0f, -1.0f,  1.0f,  0.0f, 0.0f,
+   1.0f, -1.0f, -1.0f,  0.0f, 1.0f,
+  -1.0f, -1.0f, -1.0f,  1.0f, 1.0f,
+  // right
+   1.0f, -1.0f,  1.0f,  0.0f, 0.0f,
+   1.0f, -1.0f, -1.0f,  1.0f, 0.0f,
+   1.0f,  1.0f, -1.0f,  1.0f, 1.0f,
+   1.0f,  1.0f,  1.0f,  0.0f, 1.0f,
+  // left
+  -1.0f, -1.0f,  1.0f,  1.0f, 0.0f,
+  -1.0f, -1.0f, -1.0f,  0.0f, 0.0f,
+  -1.0f,  1.0f, -1.0f,  0.0f, 1.0f,
+  -1.0f,  1.0f,  1.0f,  1.0f, 1.0f,
+  // front
+  -1.0f, -1.0f,  1.0f,  0.0f, 0.0f,
+   1.0f, -1.0f,  1.0f,  1.0f, 0.0f,
+   1.0f,  1.0f,  1.0f,  1.0f, 1.0f,
+  -1.0f,  1.0f,  1.0f,  0.0f, 1.0f,
+  // back
+  -1.0f, -1.0f, -1.0f,  1.0f, 0.0f,
+   1.0f, -1.0f, -1.0f,  0.0f, 0.0f,
+   1.0f,  1.0f, -1.0f,  0.0f, 1.0f,
+  -1.0f,  1.0f, -1.0f,  1.0f, 1.0f
   };
 
   uint32_t indices[]{
-    0, 1, 2, 2, 3, 0,       // back
-    4, 5, 6, 6, 7, 4,       // front
-    8, 9, 10, 10, 11, 8,    // left
-    12, 13, 14, 14, 15, 12, // right
-    16, 17, 18, 18, 19, 16, // bottom
-    20, 21, 22, 22, 23, 20, // top
+    0, 1, 2, 2, 3, 0,       // top
+    4, 6, 5, 4, 7, 6,       // bottom
+    8, 9, 10, 10, 11, 8,    // right
+    12, 14, 13, 12, 15, 14, // left
+    16, 17, 18, 18, 19, 16, // front
+    20, 22, 21, 20, 23, 22  // back
   };
   // clang-format on
 
   // 导入模型
-  Model bag{"../model/backpack/backpack.obj"};
+  // Model bag{"../model/backpack/backpack.obj"};
 
-  // 光源的VAO
-  uint32_t light_vao, light_vbo, light_ebo;
-  glGenVertexArrays(1, &light_vao);
-  glGenBuffers(1, &light_vbo);
-  glGenBuffers(1, &light_ebo);
-  glBindVertexArray(light_vao);
+  // 导入天空盒纹理到一个立方体贴图
+  // 先创建立方体贴图
+  uint32_t sky_texture{};
+  glGenTextures(1, &sky_texture);
+  glBindTexture(GL_TEXTURE_CUBE_MAP, sky_texture);
+  // 导入六个面的贴图
+  auto LoadTexturesOfCube = [](GLenum face, const char* texture_path) {
+    int32_t tex_width{};
+    int32_t tex_height{};
+    int32_t tex_color_channels{};
+    uint8_t* data{stbi_load(texture_path, &tex_width, &tex_height, &tex_color_channels, 0)};
+    if (nullptr != data) {
+      glTexImage2D(face, 0, GL_RGB, tex_width, tex_height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+      glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+      stbi_image_free(data);
+      std::cout << "Load texture[" << texture_path << "] OK." << std::endl;
+    } else {
+      std::cout << "Load texture[" << texture_path << "] failed." << std::endl;
+    }
+  };
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_POSITIVE_X, "../texture/skybox/right.jpg");
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_NEGATIVE_X, "../texture/skybox/left.jpg");
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_POSITIVE_Y, "../texture/skybox/top.jpg");
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_NEGATIVE_Y, "../texture/skybox/bottom.jpg");
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_POSITIVE_Z, "../texture/skybox/front.jpg");
+  LoadTexturesOfCube(GL_TEXTURE_CUBE_MAP_NEGATIVE_Z, "../texture/skybox/back.jpg");
 
-  glBindBuffer(GL_ARRAY_BUFFER, light_vbo);
+  // 导入箱子纹理到一个2D贴图
+  uint32_t container_texture{};
+  glGenTextures(1, &container_texture);
+  glBindTexture(GL_TEXTURE_2D, container_texture);
+  int32_t width{};
+  int32_t height{};
+  int32_t color_channels{};
+  uint8_t* data{stbi_load("../texture/container.jpg", &width, &height, &color_channels, 0)};
+  if (nullptr != data) {
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+    glGenerateMipmap(GL_TEXTURE_2D);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    stbi_image_free(data);
+    std::cout << "Load texture[../texture/container.jpg] OK." << std::endl;
+  } else {
+    std::cout << "Load texture[../texture/container.jpg] failed." << std::endl;
+  }
+
+  // 天空盒/箱子的VAO
+  uint32_t cube_vao, cube_vbo, cube_ebo;
+  glGenVertexArrays(1, &cube_vao);
+  glGenBuffers(1, &cube_vbo);
+  glGenBuffers(1, &cube_ebo);
+  glBindVertexArray(cube_vao);
+  glBindBuffer(GL_ARRAY_BUFFER, cube_vbo);
   glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, light_ebo);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cube_ebo);
   glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
   glEnableVertexAttribArray(0);
-
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+  glEnableVertexAttribArray(1);
   glBindVertexArray(0);
 
   // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
   glEnable(GL_DEPTH_TEST);
+  // 深度测试函数改为相等也通过，天空盒的深度会和远平面相同(1.0)
+  glDepthFunc(GL_LEQUAL);
   glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
+  /*
   {  // 初始化 uniform (常量)
     ShaderProgramHolder::UniformControl uniform_ctrl{model_program.Active()};
     // 定向光
@@ -218,6 +280,7 @@ void OpenGlWindow::Run() {
     // 材质
     uniform_ctrl.SetUniform("material.shininess", 64.0f);  // 反光度
   }
+  */
 
   while (!glfwWindowShouldClose(window_)) {
     constexpr glm::vec3 background_color{dark};
@@ -230,6 +293,8 @@ void OpenGlWindow::Run() {
     glm::mat4 projection{1.0f};
     projection =
         glm::perspective(glm::radians(camera.Fov()), static_cast<float>(windows_width / windows_height), 0.1f, 100.0f);
+
+    /*
     const glm::vec3 camera_position{camera.Position()};
     const glm::vec3 camera_front{camera.Front()};
     {  // 绘制模型
@@ -273,13 +338,41 @@ void OpenGlWindow::Run() {
 
       glBindVertexArray(0);
     }
+    */
+
+    glBindVertexArray(cube_vao);
+    {
+      ShaderProgramHolder::UniformControl uniform_ctrl{container_program.Active()};
+      glBindTexture(GL_TEXTURE_2D, container_texture);
+      glm::mat4 view{camera.LookAt()};
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(view));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+      glm::mat4 model{1.0f};
+      // 箱子在天空盒内，初始缩小到模型大小的一半
+      model = glm::scale(model, glm::vec3{0.5f});
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    }
+    {
+      ShaderProgramHolder::UniformControl uniform_ctrl{sky_program.Active()};
+      glBindTexture(GL_TEXTURE_CUBE_MAP, sky_texture);
+      // 去掉view的平移分量，使摄像机永远在天空盒中央
+      glm::mat4 view{glm::mat3{camera.LookAt()}};
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("view"), 1, GL_FALSE, glm::value_ptr(view));
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("projection"), 1, GL_FALSE, glm::value_ptr(projection));
+      // 简单场景下天空盒无需缩放
+      glm::mat4 model{1.0f};
+      glUniformMatrix4fv(uniform_ctrl.GetUniform("model"), 1, GL_FALSE, glm::value_ptr(model));
+      glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    }
+    glBindVertexArray(0);
 
     glfwPollEvents();
     glfwSwapBuffers(window_);
   }
   // optional: de-allocate all resources once they've outlived their purpose:
   // ------------------------------------------------------------------------
-  glDeleteVertexArrays(1, &light_vao);
-  glDeleteBuffers(1, &light_vbo);
-  glDeleteBuffers(1, &light_ebo);
+  glDeleteVertexArrays(1, &cube_vao);
+  glDeleteBuffers(1, &cube_vbo);
+  glDeleteBuffers(1, &cube_ebo);
 }
